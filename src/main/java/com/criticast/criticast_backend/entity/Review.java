@@ -3,9 +3,12 @@ package com.criticast.criticast_backend.entity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-
+import lombok.Data;
 import java.time.LocalDateTime;
 
+@Data
+@Entity
+@Table(name = "reviews")
 public class Review {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

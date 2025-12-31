@@ -6,8 +6,6 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 
 @Repository
-public interface ReviewRepository extends JpaRepository<Review, Long> {
-
-    // Get all reviews for an idea
-    List<Review> findByIdeaId(Long ideaId);
+public interface ReviewRepository extends JpaRepository<Review, Long> {  // ← Add <Review, Long>
+    List<Review> findByIdeaId(Long ideaId);     // ← Add <Review>
 }

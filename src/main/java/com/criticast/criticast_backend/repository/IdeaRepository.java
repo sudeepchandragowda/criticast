@@ -6,9 +6,8 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 
 @Repository
-public interface IdeaRepository extends JpaRepository<Idea, Long> {
-    // Custom queries (Spring auto-generates SQL)
-    List<Idea> findByGenre(String genre);
-    List<Idea> findByCreatorId(Long creatorId);
+public interface IdeaRepository extends JpaRepository<Idea, Long> {  // ← Add <Idea, Long>
+    List<Idea> findByGenre(String genre);           // ← Add <Idea>
+    List<Idea> findByCreatorId(Long creatorId);     // ← Add <Idea>
     List<Idea> findByCreatorIdAndGenre(Long creatorId, String genre);
 }

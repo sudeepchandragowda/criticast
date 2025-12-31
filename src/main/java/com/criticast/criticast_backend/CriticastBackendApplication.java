@@ -9,5 +9,4 @@ public class CriticastBackendApplication {
 	public static void main(String[] args) {
 		SpringApplication.run(CriticastBackendApplication.class, args);
 	}
-
 }

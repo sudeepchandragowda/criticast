@@ -1,9 +1,10 @@
 package com.criticast.criticast_backend.entity;
 
 import jakarta.persistence.*;
+import lombok.Data;
 
 import java.time.LocalDateTime;
-
+@Data
 @Entity
 @Table(name = "ideas")
 public class Idea {
@@ -32,6 +33,6 @@ public class Idea {
     @Column(nullable = false)
     private int totalReviews = 0;
 
-    @Column(nullable = false, precision = 3, scale = 2)
-    private double avgRating = 0.0;  // ← 4.25 format
+    @Column(nullable = false)  // ← Remove precision/scale
+    private double avgRating = 0.0;
 }
