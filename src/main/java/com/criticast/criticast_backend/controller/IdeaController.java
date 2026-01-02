@@ -1,0 +1,32 @@
+package com.criticast.criticast_backend.controller;
+
+import com.criticast.criticast_backend.entity.Idea;
+import com.criticast.criticast_backend.service.IdeaService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/ideas")
+public class IdeaController {
+
+    @Autowired
+    private IdeaService ideaService;
+
+    @PostMapping
+    public ResponseEntity<Idea> createIdea(
+            @RequestParam String title,
+            @RequestParam String description,
+            @RequestParam String genre,
+            @RequestParam Long creatorId) {
+        Idea idea = ideaService.createIdea(title, description, genre, creatorId);
+        return ResponseEntity.ok(idea);
+    }
+
+    @GetMapping("/genre/{genre}")
+    public ResponseEntity<List<Idea>> getIdeasByGenre(@PathVariable String genre) {
+        List<Idea> ideas = ideaService.getIdeasByGenre(genre);
+        return ResponseEntity.ok(ideas);
+    }
+}
