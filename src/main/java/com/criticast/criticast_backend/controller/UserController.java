@@ -1,8 +1,10 @@
 package com.criticast.criticast_backend.controller;
 
+import com.criticast.criticast_backend.dto.CreateUserDto;
+import com.criticast.criticast_backend.dto.UserResponseDto;
 import com.criticast.criticast_backend.entity.User;
-import com.criticast.criticast_backend.repository.UserRepository;
 import com.criticast.criticast_backend.service.UserService;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -14,22 +16,46 @@ import java.util.List;
 public class UserController {
 
     @Autowired
-    private UserService userService;
+    private final UserService userService;
+
+    public UserController(UserService userService) {
+        this.userService = userService;
+    }
 
     @PostMapping
-    public ResponseEntity<User> createUser(@RequestParam String email, @RequestParam String name) {
-        User user = userService.createUser(email, name);
-        return ResponseEntity.ok(user);
+    public ResponseEntity<UserResponseDto> createUser(@Valid @RequestBody CreateUserDto dto) {
+        User user = userService.createUser(dto.getEmail(),
+                dto.getName(),
+                dto.getRole()
+        );
+        return ResponseEntity.ok(toDto(user));
     }
     @GetMapping
-    public ResponseEntity<List<User>> getAllUsers() {
-        return ResponseEntity.ok(userService.getAllUsers());
+    public ResponseEntity<List<UserResponseDto>> getAllUsers() {
+        return ResponseEntity.ok(
+                userService.getAllUsers().stream()
+                        .map(this::toDto)
+                        .toList()
+        );
     }
 
+    // GET USER BY ID
     @GetMapping("/{id}")
-    public ResponseEntity<User> getUserById(@PathVariable Long id) {
+    public ResponseEntity<UserResponseDto> getUserById(
+            @PathVariable Long id
+    ) {
         return userService.getUserById(id)
-                .map(ResponseEntity::ok)
+                .map(user -> ResponseEntity.ok(toDto(user)))
                 .orElse(ResponseEntity.notFound().build());
+    }
+
+    // ENTITY -> DTO MAPPER
+    private UserResponseDto toDto(User user) {
+        return new UserResponseDto(
+                user.getId(),
+                user.getEmail(),
+                user.getName(),
+                user.getRole().name()
+        );
     }
 }

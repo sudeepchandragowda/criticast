@@ -1,5 +1,6 @@
 package com.criticast.criticast_backend.entity;
 
+import com.criticast.criticast_backend.entity.enums.UserRole;
 import jakarta.persistence.*;
 import lombok.Data;
 
@@ -19,8 +20,9 @@ public class User {
     @Column(nullable = false)
     private String name;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private String role = "CREATOR";
+    private UserRole role;
 
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
