@@ -1,38 +1,63 @@
 package com.criticast.criticast_backend.entity;
 
+import com.criticast.criticast_backend.entity.enums.IdeaGenre;
+import com.criticast.criticast_backend.entity.enums.IdeaStatus;
 import jakarta.persistence.*;
 import lombok.Data;
 
 import java.time.LocalDateTime;
+
 @Data
 @Entity
 @Table(name = "ideas")
 public class Idea {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, length = 200)  // ← Business limit
+    @Column(nullable = false, length = 200)
     private String title;
 
-    @Column(nullable = false, columnDefinition = "TEXT")  // ← Long text
+    @Column(nullable = false, columnDefinition = "TEXT")
     private String description;
 
-    @Column(nullable = false)
-    private String genre;  // ← Filter/Search key
+    // ✅ Enum instead of String
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 50)
+    private IdeaGenre genre;
 
-    // *** RELATIONSHIP DESIGN ***
-    @ManyToOne(optional = false, fetch = FetchType.LAZY)  // ← 1 Creator → Many Ideas
-    @JoinColumn(name = "creator_id")                     // ← Foreign Key column
+    // ✅ Helps future workflow (draft/published/locked)
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 50)
+    private IdeaStatus status = IdeaStatus.PUBLISHED;
+
+    @ManyToOne(optional = false, fetch = FetchType.LAZY)
+    @JoinColumn(name = "creator_id", nullable = false)
     private User creator;
 
     @Column(nullable = false, updatable = false)
-    private LocalDateTime createdAt = LocalDateTime.now();
+    private LocalDateTime createdAt;
 
-    // *** DERIVED FIELDS *** (Business Metrics)
+    @Column(nullable = false)
+    private LocalDateTime updatedAt;
+
     @Column(nullable = false)
     private int totalReviews = 0;
 
-    @Column(nullable = false)  // ← Remove precision/scale
+    @Column(nullable = false)
     private double avgRating = 0.0;
+
+    // ✅ Automatically set timestamps
+    @PrePersist
+    protected void onCreate() {
+        LocalDateTime now = LocalDateTime.now();
+        this.createdAt = now;
+        this.updatedAt = now;
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        this.updatedAt = LocalDateTime.now();
+    }
 }

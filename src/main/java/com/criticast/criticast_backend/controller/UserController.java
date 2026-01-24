@@ -5,7 +5,6 @@ import com.criticast.criticast_backend.dto.UserResponseDto;
 import com.criticast.criticast_backend.entity.User;
 import com.criticast.criticast_backend.service.UserService;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -15,7 +14,6 @@ import java.util.List;
 @RequestMapping("/api/users")
 public class UserController {
 
-    @Autowired
     private final UserService userService;
 
     public UserController(UserService userService) {

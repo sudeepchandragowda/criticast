@@ -12,6 +12,7 @@ public class IdeaResponseDto {
     private String title;
     private String description;
     private String genre;
+    private String status;
     private Long creatorId;
     private String creatorName;
     private LocalDateTime createdAt;

@@ -2,6 +2,7 @@ package com.criticast.criticast_backend.service;
 
 import com.criticast.criticast_backend.entity.Idea;
 import com.criticast.criticast_backend.entity.User;
+import com.criticast.criticast_backend.entity.enums.IdeaGenre;
 import com.criticast.criticast_backend.repository.IdeaRepository;
 import com.criticast.criticast_backend.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,13 +25,21 @@ public class IdeaService {
         Idea idea = new Idea();
         idea.setTitle(title);
         idea.setDescription(description);
-        idea.setGenre(genre);
+        idea.setGenre(parseGenreOrDefault(genre));;
         idea.setCreator(creator);
 
         return ideaRepository.save(idea);
     }
+    private IdeaGenre parseGenreOrDefault(String genre) {
+        if (genre == null || genre.isBlank()) return IdeaGenre.OTHER;
+        try {
+            return IdeaGenre.valueOf(genre.trim().toUpperCase().replace("-", "_").replace(" ", "_"));
+        } catch (IllegalArgumentException e) {
+            return IdeaGenre.OTHER;
+        }
+    }
 
-    public List<Idea> getIdeasByGenre(String genre) {
+    public List<Idea> getIdeasByGenre(IdeaGenre genre) {
         return ideaRepository.findByGenre(genre);
     }
 }

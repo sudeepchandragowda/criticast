@@ -1,16 +1,13 @@
 package com.criticast.criticast_backend.dto;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
-
 import java.time.LocalDateTime;
 
-@Data
-@AllArgsConstructor
-public class ReviewResponseDto {
-    private Long id;
-    private Long ideaId;
-    private int rating;
-    private String comment;
-    private LocalDateTime createdAt;
-}
+public record ReviewResponseDto(
+        Long id,
+        int rating,
+        String comment,
+        Long ideaId,
+        Long reviewerId,
+        LocalDateTime createdAt
+) {}
+

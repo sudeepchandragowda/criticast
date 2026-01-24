@@ -1,35 +1,59 @@
 package com.criticast.criticast_backend.controller;
 
 import com.criticast.criticast_backend.dto.CreateIdeaDto;
+import com.criticast.criticast_backend.dto.IdeaResponseDto;
 import com.criticast.criticast_backend.entity.Idea;
+import com.criticast.criticast_backend.entity.enums.IdeaGenre;
 import com.criticast.criticast_backend.service.IdeaService;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/ideas")
 public class IdeaController {
 
-    @Autowired
-    private IdeaService ideaService;
+    private final IdeaService ideaService;
+
+    public IdeaController(IdeaService ideaService) {
+        this.ideaService = ideaService;
+    }
 
     @PostMapping
-    public ResponseEntity<Idea> createIdea(@Valid @RequestBody CreateIdeaDto dto) {
+    public ResponseEntity<IdeaResponseDto> createIdea(@Valid @RequestBody CreateIdeaDto dto) {
         Idea idea = ideaService.createIdea(
                 dto.getTitle(),
                 dto.getDescription(),
-                dto.getGenre(),
+                dto.getGenre(),      // service should parse string -> enum
                 dto.getCreatorId()
         );
-        return ResponseEntity.ok(idea);
+        return ResponseEntity.ok(toDto(idea));
     }
 
     @GetMapping("/genre/{genre}")
-    public ResponseEntity<List<Idea>> getIdeasByGenre(@PathVariable String genre) {
-        List<Idea> ideas = ideaService.getIdeasByGenre(genre);
+    public ResponseEntity<List<IdeaResponseDto>> getIdeasByGenre(@PathVariable IdeaGenre genre) {
+        List<IdeaResponseDto> ideas = ideaService.getIdeasByGenre(genre)
+                .stream()
+                .map(this::toDto)
+                .toList();
         return ResponseEntity.ok(ideas);
     }
+
+    private IdeaResponseDto toDto(Idea idea) {
+        return new IdeaResponseDto(
+                idea.getId(),
+                idea.getTitle(),
+                idea.getDescription(),
+                idea.getGenre().name(),
+                idea.getStatus().name(),
+                idea.getCreator().getId(),
+                idea.getCreator().getName(),
+                idea.getCreatedAt(),
+                idea.getTotalReviews(),
+                idea.getAvgRating()
+        );
+    }
 }
+

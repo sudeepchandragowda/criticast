@@ -2,41 +2,77 @@ package com.criticast.criticast_backend.service;
 
 import com.criticast.criticast_backend.entity.Idea;
 import com.criticast.criticast_backend.entity.Review;
+import com.criticast.criticast_backend.entity.User;
 import com.criticast.criticast_backend.repository.IdeaRepository;
 import com.criticast.criticast_backend.repository.ReviewRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.criticast.criticast_backend.repository.UserRepository;
 import org.springframework.stereotype.Service;
-import java.util.List;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class ReviewService {
 
-    @Autowired
-    private ReviewRepository reviewRepository;
+    private final ReviewRepository reviewRepository;
+    private final IdeaRepository ideaRepository;
+    private final UserRepository userRepository;
 
-    @Autowired
-    private IdeaRepository ideaRepository;
+    public ReviewService(
+            ReviewRepository reviewRepository,
+            IdeaRepository ideaRepository,
+            UserRepository userRepository
+    ) {
+        this.reviewRepository = reviewRepository;
+        this.ideaRepository = ideaRepository;
+        this.userRepository = userRepository;
+    }
 
-    public Review createReview(Long ideaId, int rating, String comment) {
+    @Transactional
+    public Review addOrUpdateReview(Long ideaId, Long reviewerId, int rating, String comment) {
+
         Idea idea = ideaRepository.findById(ideaId)
                 .orElseThrow(() -> new RuntimeException("Idea not found"));
 
-        Review review = new Review();
-        review.setIdea(idea);
-        review.setRating(rating);
-        review.setComment(comment);
+        User reviewer = userRepository.findById(reviewerId)
+                .orElseThrow(() -> new RuntimeException("Reviewer not found"));
 
-        // Update idea metrics
-        List<Review> reviews = reviewRepository.findByIdeaId(ideaId);
-        idea.setTotalReviews(reviews.size() + 1);
-        double avg = reviews.stream().mapToInt(r -> r.getRating()).average().orElse(0);
-        idea.setAvgRating(avg);
-        ideaRepository.save(idea);
+        return reviewRepository.findByIdea_IdAndReviewer_Id(ideaId, reviewerId)
+                .map(existing -> {
+                    // UPDATE EXISTING REVIEW -> adjust avg by removing old rating, adding new rating
+                    int oldTotal = idea.getTotalReviews();
+                    double oldAvg = idea.getAvgRating();
 
-        return reviewRepository.save(review);
-    }
+                    int oldRating = existing.getRating();
 
-    public List<Review> getReviewsByIdea(Long ideaId) {
-        return reviewRepository.findByIdeaId(ideaId);
+                    existing.setRating(rating);
+                    existing.setComment(comment);
+
+                    if (oldTotal <= 0) oldTotal = 1; // safety
+
+                    double sum = oldAvg * oldTotal;
+                    double newAvg = (sum - oldRating + rating) / oldTotal;
+
+                    idea.setAvgRating(newAvg);
+
+                    return reviewRepository.save(existing);
+                })
+                .orElseGet(() -> {
+                    // NEW REVIEW -> update metrics using incremental formula
+                    Review newReview = new Review();
+                    newReview.setIdea(idea);
+                    newReview.setReviewer(reviewer);
+                    newReview.setRating(rating);
+                    newReview.setComment(comment);
+
+                    int oldTotal = idea.getTotalReviews();
+                    double oldAvg = idea.getAvgRating();
+
+                    int newTotal = oldTotal + 1;
+                    double newAvg = ((oldAvg * oldTotal) + rating) / newTotal;
+
+                    idea.setTotalReviews(newTotal);
+                    idea.setAvgRating(newAvg);
+
+                    return reviewRepository.save(newReview);
+                });
     }
 }
