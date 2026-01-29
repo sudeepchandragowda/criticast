@@ -8,6 +8,8 @@ import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/reviews")
 public class ReviewController {
@@ -27,6 +29,26 @@ public class ReviewController {
                 dto.getComment()
         );
         return ResponseEntity.ok(toDto(saved));
+    }
+
+    // ✅ GET /api/reviews/idea/1
+    @GetMapping("/idea/{ideaId}")
+    public ResponseEntity<List<ReviewResponseDto>> getReviewsByIdea(@PathVariable Long ideaId) {
+        List<ReviewResponseDto> result = reviewService.getReviewsByIdeaId(ideaId)
+                .stream()
+                .map(this::toDto)
+                .toList();
+        return ResponseEntity.ok(result);
+    }
+
+    // ✅ GET /api/reviews/reviewer/1
+    @GetMapping("/reviewer/{reviewerId}")
+    public ResponseEntity<List<ReviewResponseDto>> getReviewsByReviewer(@PathVariable Long reviewerId) {
+        List<ReviewResponseDto> result = reviewService.getReviewsByReviewerId(reviewerId)
+                .stream()
+                .map(this::toDto)
+                .toList();
+        return ResponseEntity.ok(result);
     }
 
     private ReviewResponseDto toDto(Review review) {

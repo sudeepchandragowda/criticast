@@ -9,6 +9,8 @@ import com.criticast.criticast_backend.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 @Service
 public class ReviewService {
 
@@ -74,5 +76,14 @@ public class ReviewService {
 
                     return reviewRepository.save(newReview);
                 });
+    }
+    // ✅ Get all reviews for an idea
+    public List<Review> getReviewsByIdeaId(Long ideaId) {
+        return reviewRepository.findByIdea_Id(ideaId);
+    }
+
+    // ✅ Get all reviews by a reviewer
+    public List<Review> getReviewsByReviewerId(Long reviewerId) {
+        return reviewRepository.findByReviewer_Id(reviewerId);
     }
 }
