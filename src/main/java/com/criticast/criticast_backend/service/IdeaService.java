@@ -1,5 +1,6 @@
 package com.criticast.criticast_backend.service;
 
+import com.criticast.criticast_backend.dto.ReviewSummaryDto;
 import com.criticast.criticast_backend.entity.Idea;
 import com.criticast.criticast_backend.entity.User;
 import com.criticast.criticast_backend.entity.enums.IdeaGenre;
@@ -41,5 +42,16 @@ public class IdeaService {
 
     public List<Idea> getIdeasByGenre(IdeaGenre genre) {
         return ideaRepository.findByGenre(genre);
+    }
+
+    public ReviewSummaryDto getReviewSummary(Long ideaId) {
+        Idea idea = ideaRepository.findById(ideaId)
+                .orElseThrow(() -> new RuntimeException("Idea not found"));
+
+        return new ReviewSummaryDto(
+                idea.getId(),
+                idea.getTotalReviews(),
+                idea.getAvgRating()
+        );
     }
 }

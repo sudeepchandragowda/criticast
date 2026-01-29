@@ -2,6 +2,7 @@ package com.criticast.criticast_backend.controller;
 
 import com.criticast.criticast_backend.dto.CreateIdeaDto;
 import com.criticast.criticast_backend.dto.IdeaResponseDto;
+import com.criticast.criticast_backend.dto.ReviewSummaryDto;
 import com.criticast.criticast_backend.entity.Idea;
 import com.criticast.criticast_backend.entity.enums.IdeaGenre;
 import com.criticast.criticast_backend.service.IdeaService;
@@ -40,6 +41,16 @@ public class IdeaController {
                 .toList();
         return ResponseEntity.ok(ideas);
     }
+
+    @GetMapping("/{ideaId}/reviews/summary")
+    public ResponseEntity<ReviewSummaryDto> getReviewSummary(
+            @PathVariable Long ideaId
+    ) {
+        return ResponseEntity.ok(
+                ideaService.getReviewSummary(ideaId)
+        );
+    }
+
 
     private IdeaResponseDto toDto(Idea idea) {
         return new IdeaResponseDto(
