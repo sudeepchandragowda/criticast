@@ -51,6 +51,18 @@ public class IdeaController {
         );
     }
 
+    @GetMapping("/top")
+    public ResponseEntity<List<IdeaResponseDto>> getTopIdeas(
+            @RequestParam(defaultValue = "10") int limit
+    ) {
+        List<IdeaResponseDto> ideas = ideaService.getTopIdeas(limit)
+                .stream()
+                .map(this::toDto)
+                .toList();
+
+        return ResponseEntity.ok(ideas);
+    }
+
 
     private IdeaResponseDto toDto(Idea idea) {
         return new IdeaResponseDto(

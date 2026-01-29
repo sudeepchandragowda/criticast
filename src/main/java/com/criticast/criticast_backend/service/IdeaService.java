@@ -4,9 +4,12 @@ import com.criticast.criticast_backend.dto.ReviewSummaryDto;
 import com.criticast.criticast_backend.entity.Idea;
 import com.criticast.criticast_backend.entity.User;
 import com.criticast.criticast_backend.entity.enums.IdeaGenre;
+import com.criticast.criticast_backend.entity.enums.IdeaStatus;
 import com.criticast.criticast_backend.repository.IdeaRepository;
 import com.criticast.criticast_backend.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import java.util.List;
 
@@ -53,5 +56,18 @@ public class IdeaService {
                 idea.getTotalReviews(),
                 idea.getAvgRating()
         );
+    }
+
+    public List<Idea> getTopIdeas(int limit) {
+        if (limit <= 0) limit = 10; // safety default
+
+        Pageable pageable = PageRequest.of(0, limit);
+
+        return ideaRepository
+                .findAllByStatusOrderByAvgRatingDescTotalReviewsDescCreatedAtDesc(
+                        IdeaStatus.PUBLISHED,
+                        pageable
+                )
+                .getContent();
     }
 }
