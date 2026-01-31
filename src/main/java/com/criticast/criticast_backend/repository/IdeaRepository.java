@@ -5,9 +5,11 @@ import com.criticast.criticast_backend.entity.enums.IdeaGenre;
 import com.criticast.criticast_backend.entity.enums.IdeaStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface IdeaRepository extends JpaRepository<Idea, Long> {  // ← Add <Idea, Long>
@@ -18,4 +20,6 @@ public interface IdeaRepository extends JpaRepository<Idea, Long> {  // ← Add 
             IdeaStatus status,
             Pageable pageable
     );
+    @EntityGraph(attributePaths = "creator")
+    Optional<Idea> findWithCreatorById(Long id);
 }

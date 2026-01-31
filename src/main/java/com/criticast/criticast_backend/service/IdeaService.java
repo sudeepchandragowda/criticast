@@ -24,7 +24,7 @@ public class IdeaService {
 
     public Idea createIdea(String title, String description, String genre, Long creatorId) {
         User creator = userRepository.findById(creatorId)
-                .orElseThrow(() -> new RuntimeException("Creator not found"));
+                .orElseThrow(() -> new com.criticast.criticast_backend.exception.NotFoundException("Creator not found"));
 
         Idea idea = new Idea();
         idea.setTitle(title);
@@ -49,7 +49,7 @@ public class IdeaService {
 
     public ReviewSummaryDto getReviewSummary(Long ideaId) {
         Idea idea = ideaRepository.findById(ideaId)
-                .orElseThrow(() -> new RuntimeException("Idea not found"));
+                .orElseThrow(() -> new com.criticast.criticast_backend.exception.NotFoundException("Idea not found"));
 
         return new ReviewSummaryDto(
                 idea.getId(),
@@ -69,5 +69,10 @@ public class IdeaService {
                         pageable
                 )
                 .getContent();
+    }
+
+    public Idea getIdeaById(Long ideaId) {
+        return ideaRepository.findWithCreatorById(ideaId)
+                .orElseThrow(() -> new com.criticast.criticast_backend.exception.NotFoundException("Idea not found"));
     }
 }

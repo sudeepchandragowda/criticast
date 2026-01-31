@@ -63,6 +63,13 @@ public class IdeaController {
         return ResponseEntity.ok(ideas);
     }
 
+    @GetMapping("/{ideaId}")
+    public ResponseEntity<IdeaResponseDto> getIdeaById(@PathVariable Long ideaId) {
+        Idea idea = ideaService.getIdeaById(ideaId);
+        return ResponseEntity.ok(toDto(idea));
+    }
+
+
 
     private IdeaResponseDto toDto(Idea idea) {
         return new IdeaResponseDto(
