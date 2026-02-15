@@ -13,7 +13,7 @@ import java.util.Optional;
 
 @Repository
 public interface IdeaRepository extends JpaRepository<Idea, Long> {  // ← Add <Idea, Long>
-    List<Idea> findByGenre(IdeaGenre genre);          // ← Add <Idea>
+    Page<Idea> findByGenre(IdeaGenre genre, Pageable pageable);
     List<Idea> findByCreatorId(Long creatorId);     // ← Add <Idea>
     List<Idea> findByCreatorIdAndGenre(Long creatorId, IdeaGenre genre);
     Page<Idea> findAllByStatusOrderByAvgRatingDescTotalReviewsDescCreatedAtDesc(

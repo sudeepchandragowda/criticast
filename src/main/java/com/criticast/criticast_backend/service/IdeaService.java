@@ -8,6 +8,7 @@ import com.criticast.criticast_backend.entity.enums.IdeaStatus;
 import com.criticast.criticast_backend.repository.IdeaRepository;
 import com.criticast.criticast_backend.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -43,8 +44,12 @@ public class IdeaService {
         }
     }
 
-    public List<Idea> getIdeasByGenre(IdeaGenre genre) {
-        return ideaRepository.findByGenre(genre);
+    public Page<Idea> getIdeasByGenre(IdeaGenre genre, int page, int size) {
+        if (page < 0) page = 0;
+        if (size <= 0) size = 10;
+
+        Pageable pageable = PageRequest.of(page, size);
+        return ideaRepository.findByGenre(genre, pageable);
     }
 
     public ReviewSummaryDto getReviewSummary(Long ideaId) {
@@ -58,17 +63,18 @@ public class IdeaService {
         );
     }
 
-    public List<Idea> getTopIdeas(int limit) {
-        if (limit <= 0) limit = 10; // safety default
+    public Page<Idea> getTopIdeas(int page, int size) {
 
-        Pageable pageable = PageRequest.of(0, limit);
+        if (page < 0) page = 0;
+        if (size <= 0) size = 10;
+
+        Pageable pageable = PageRequest.of(page, size);
 
         return ideaRepository
                 .findAllByStatusOrderByAvgRatingDescTotalReviewsDescCreatedAtDesc(
                         IdeaStatus.PUBLISHED,
                         pageable
-                )
-                .getContent();
+                );
     }
 
     public Idea getIdeaById(Long ideaId) {

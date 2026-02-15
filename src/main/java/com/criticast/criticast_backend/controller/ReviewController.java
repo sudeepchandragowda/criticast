@@ -7,6 +7,7 @@ import com.criticast.criticast_backend.service.ReviewService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.data.domain.Page;
 
 import java.util.List;
 
@@ -33,23 +34,33 @@ public class ReviewController {
 
     // ✅ GET /api/reviews/idea/1
     @GetMapping("/idea/{ideaId}")
-    public ResponseEntity<List<ReviewResponseDto>> getReviewsByIdea(@PathVariable Long ideaId) {
-        List<ReviewResponseDto> result = reviewService.getReviewsByIdeaId(ideaId)
-                .stream()
-                .map(this::toDto)
-                .toList();
+    public ResponseEntity<Page<ReviewResponseDto>> getReviewsByIdea(
+            @PathVariable Long ideaId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        Page<ReviewResponseDto> result = reviewService
+                .getReviewsByIdeaId(ideaId, page, size)
+                .map(this::toDto);
+
         return ResponseEntity.ok(result);
     }
 
+
     // ✅ GET /api/reviews/reviewer/1
     @GetMapping("/reviewer/{reviewerId}")
-    public ResponseEntity<List<ReviewResponseDto>> getReviewsByReviewer(@PathVariable Long reviewerId) {
-        List<ReviewResponseDto> result = reviewService.getReviewsByReviewerId(reviewerId)
-                .stream()
-                .map(this::toDto)
-                .toList();
+    public ResponseEntity<Page<ReviewResponseDto>> getReviewsByReviewer(
+            @PathVariable Long reviewerId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        Page<ReviewResponseDto> result = reviewService
+                .getReviewsByReviewerId(reviewerId, page, size)
+                .map(this::toDto);
+
         return ResponseEntity.ok(result);
     }
+
 
     private ReviewResponseDto toDto(Review review) {
         return new ReviewResponseDto(

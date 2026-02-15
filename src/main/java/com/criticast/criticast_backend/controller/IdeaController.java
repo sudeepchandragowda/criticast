@@ -7,6 +7,7 @@ import com.criticast.criticast_backend.entity.Idea;
 import com.criticast.criticast_backend.entity.enums.IdeaGenre;
 import com.criticast.criticast_backend.service.IdeaService;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -34,11 +35,15 @@ public class IdeaController {
     }
 
     @GetMapping("/genre/{genre}")
-    public ResponseEntity<List<IdeaResponseDto>> getIdeasByGenre(@PathVariable IdeaGenre genre) {
-        List<IdeaResponseDto> ideas = ideaService.getIdeasByGenre(genre)
-                .stream()
-                .map(this::toDto)
-                .toList();
+    public ResponseEntity<Page<IdeaResponseDto>> getIdeasByGenre(
+            @PathVariable IdeaGenre genre,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        Page<IdeaResponseDto> ideas = ideaService
+                .getIdeasByGenre(genre, page, size)
+                .map(this::toDto);
+
         return ResponseEntity.ok(ideas);
     }
 
@@ -52,13 +57,13 @@ public class IdeaController {
     }
 
     @GetMapping("/top")
-    public ResponseEntity<List<IdeaResponseDto>> getTopIdeas(
-            @RequestParam(defaultValue = "10") int limit
+    public ResponseEntity<Page<IdeaResponseDto>> getTopIdeas(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
     ) {
-        List<IdeaResponseDto> ideas = ideaService.getTopIdeas(limit)
-                .stream()
-                .map(this::toDto)
-                .toList();
+        Page<IdeaResponseDto> ideas = ideaService
+                .getTopIdeas(page, size)
+                .map(this::toDto);
 
         return ResponseEntity.ok(ideas);
     }
