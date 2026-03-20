@@ -30,7 +30,7 @@ public class Idea {
     // ✅ Helps future workflow (draft/published/locked)
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 50)
-    private IdeaStatus status = IdeaStatus.PUBLISHED;
+    private IdeaStatus status = IdeaStatus.DRAFT;
 
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
     @JoinColumn(name = "creator_id", nullable = false)
@@ -41,6 +41,10 @@ public class Idea {
 
     @Column(nullable = false)
     private LocalDateTime updatedAt;
+
+    // Optional: link to an uploaded script file (path or external URL)
+    @Column(length = 500)
+    private String scriptUrl;
 
     @Column(nullable = false)
     private int totalReviews = 0;

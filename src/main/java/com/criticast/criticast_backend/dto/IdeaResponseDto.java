@@ -18,4 +18,5 @@ public class IdeaResponseDto {
     private LocalDateTime createdAt;
     private int totalReviews;
     private double avgRating;
+    private String scriptUrl;
 }

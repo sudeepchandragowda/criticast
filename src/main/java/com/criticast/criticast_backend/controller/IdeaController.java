@@ -39,7 +39,7 @@ public class IdeaController {
             @Valid @RequestBody CreateIdeaDto dto,
             Authentication auth
     ) {
-        Idea idea = ideaService.createIdea(dto.getTitle(), dto.getDescription(), dto.getGenre(), auth.getName());
+        Idea idea = ideaService.createIdea(dto.getTitle(), dto.getDescription(), dto.getGenre(), dto.getScriptUrl(), auth.getName());
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(idea));
     }
 
@@ -53,14 +53,14 @@ public class IdeaController {
         return ResponseEntity.ok(toDto(ideaService.publishIdea(ideaId, auth.getName())));
     }
 
-    // Lock a PUBLISHED idea (producer, admin, or owner)
-    @PatchMapping("/{ideaId}/lock")
-    @PreAuthorize("hasAnyRole('PRODUCER', 'ADMIN', 'CREATOR')")
-    public ResponseEntity<IdeaResponseDto> lockIdea(
+    // Shortlist a PUBLISHED idea — producers signal interest (no approve/reject)
+    @PatchMapping("/{ideaId}/shortlist")
+    @PreAuthorize("hasAnyRole('PRODUCER', 'ADMIN')")
+    public ResponseEntity<IdeaResponseDto> shortlistIdea(
             @PathVariable Long ideaId,
             Authentication auth
     ) {
-        return ResponseEntity.ok(toDto(ideaService.lockIdea(ideaId, auth.getName())));
+        return ResponseEntity.ok(toDto(ideaService.shortlistIdea(ideaId, auth.getName())));
     }
 
     // Update a DRAFT idea (owner or admin)
@@ -154,6 +154,16 @@ public class IdeaController {
         return ResponseEntity.ok(reviewService.getReviewsByIdeaId(ideaId, page, size).map(this::toReviewDto));
     }
 
+    @DeleteMapping("/{ideaId}/reviews/{reviewId}")
+    public ResponseEntity<Void> deleteReview(
+            @PathVariable Long ideaId,
+            @PathVariable Long reviewId,
+            Authentication auth
+    ) {
+        reviewService.deleteReview(reviewId, auth.getName());
+        return ResponseEntity.noContent().build();
+    }
+
     private IdeaResponseDto toDto(Idea idea) {
         return new IdeaResponseDto(
                 idea.getId(),
@@ -165,7 +175,8 @@ public class IdeaController {
                 idea.getCreator().getName(),
                 idea.getCreatedAt(),
                 idea.getTotalReviews(),
-                idea.getAvgRating()
+                idea.getAvgRating(),
+                idea.getScriptUrl()
         );
     }
 

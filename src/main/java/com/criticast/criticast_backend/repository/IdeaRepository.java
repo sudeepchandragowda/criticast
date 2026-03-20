@@ -26,6 +26,9 @@ public interface IdeaRepository extends JpaRepository<Idea, Long> {
     List<Idea> findByCreatorId(Long creatorId);
 
     @EntityGraph(attributePaths = "creator")
+    Page<Idea> findByCreatorIdOrderByCreatedAtDesc(Long creatorId, Pageable pageable);
+
+    @EntityGraph(attributePaths = "creator")
     Page<Idea> findAllByStatusOrderByAvgRatingDescTotalReviewsDescCreatedAtDesc(
             IdeaStatus status,
             Pageable pageable

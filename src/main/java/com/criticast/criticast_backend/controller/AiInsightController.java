@@ -3,6 +3,7 @@ package com.criticast.criticast_backend.controller;
 import com.criticast.criticast_backend.dto.AiInsightResponseDto;
 import com.criticast.criticast_backend.service.AiInsightService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -15,9 +16,9 @@ public class AiInsightController {
         this.aiInsightService = aiInsightService;
     }
 
-    // Trigger AI analysis of all reviews for this idea.
-    // Any authenticated user can request it; cost is on the platform.
+    // Only producers and admins can trigger AI analysis (it costs money)
     @PostMapping
+    @PreAuthorize("hasAnyRole('PRODUCER', 'ADMIN')")
     public ResponseEntity<AiInsightResponseDto> generateInsights(@PathVariable Long ideaId) {
         return ResponseEntity.ok(aiInsightService.generateInsights(ideaId));
     }

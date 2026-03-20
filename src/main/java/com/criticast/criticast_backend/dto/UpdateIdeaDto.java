@@ -18,4 +18,8 @@ public class UpdateIdeaDto {
     @NotBlank(message = "Genre required")
     @Size(max = 50)
     private String genre;
+
+    // Optional: update script reference
+    @Size(max = 500)
+    private String scriptUrl;
 }

@@ -34,6 +34,13 @@ public class UserService {
     }
 
     @Transactional
+    public User updateProfile(String email, String newName) {
+        User user = getByEmail(email);
+        user.setName(newName.trim());
+        return userRepository.save(user);
+    }
+
+    @Transactional
     public User updateRole(String email, String newRoleStr) {
         User user = getByEmail(email);
         UserRole newRole = parseRole(newRoleStr);

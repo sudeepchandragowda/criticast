@@ -35,7 +35,7 @@ public class IdeaService {
     }
 
     @Transactional
-    public Idea createIdea(String title, String description, String genre, String creatorEmail) {
+    public Idea createIdea(String title, String description, String genre, String scriptUrl, String creatorEmail) {
         User creator = userRepository.findByEmail(creatorEmail)
                 .orElseThrow(() -> new NotFoundException("User not found"));
 
@@ -43,6 +43,7 @@ public class IdeaService {
         idea.setTitle(title.trim());
         idea.setDescription(description.trim());
         idea.setGenre(parseGenre(genre));
+        idea.setScriptUrl(scriptUrl);
         idea.setCreator(creator);
         idea.setStatus(IdeaStatus.DRAFT);
 
@@ -63,22 +64,23 @@ public class IdeaService {
     }
 
     @Transactional
-    public Idea lockIdea(Long ideaId, String requesterEmail) {
+    public Idea shortlistIdea(Long ideaId, String requesterEmail) {
         Idea idea = loadWithCreator(ideaId);
         User requester = getUser(requesterEmail);
 
         boolean isProducerOrAdmin = requester.getRole() == UserRole.PRODUCER
                 || requester.getRole() == UserRole.ADMIN;
-        boolean isOwner = idea.getCreator().getId().equals(requester.getId());
-
-        if (!isProducerOrAdmin && !isOwner) {
-            throw new BadRequestException("Only producers, admins, or the creator can lock an idea");
+        if (!isProducerOrAdmin) {
+            throw new BadRequestException("Only producers or admins can shortlist an idea");
         }
-        if (idea.getStatus() != IdeaStatus.PUBLISHED) {
-            throw new BadRequestException("Only PUBLISHED ideas can be locked");
+        if (idea.getStatus() == IdeaStatus.DRAFT) {
+            throw new BadRequestException("Cannot shortlist a DRAFT idea — publish it first");
+        }
+        if (idea.getStatus() == IdeaStatus.SHORTLISTED) {
+            throw new BadRequestException("Idea is already shortlisted");
         }
 
-        idea.setStatus(IdeaStatus.LOCKED);
+        idea.setStatus(IdeaStatus.SHORTLISTED);
         return ideaRepository.save(idea);
     }
 
@@ -88,12 +90,15 @@ public class IdeaService {
         assertOwnerOrAdmin(idea, requesterEmail);
 
         if (idea.getStatus() != IdeaStatus.DRAFT) {
-            throw new BadRequestException("Only DRAFT ideas can be edited");
+            throw new BadRequestException("Only DRAFT ideas can be edited — published or shortlisted ideas are locked from edits");
         }
 
         idea.setTitle(dto.getTitle().trim());
         idea.setDescription(dto.getDescription().trim());
         idea.setGenre(parseGenre(dto.getGenre()));
+        if (dto.getScriptUrl() != null) {
+            idea.setScriptUrl(dto.getScriptUrl());
+        }
         return ideaRepository.save(idea);
     }
 
@@ -107,6 +112,11 @@ public class IdeaService {
         }
 
         ideaRepository.delete(idea);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<Idea> getIdeasByCreatorId(Long creatorId, int page, int size) {
+        return ideaRepository.findByCreatorIdOrderByCreatedAtDesc(creatorId, pageable(page, size));
     }
 
     @Transactional(readOnly = true)
@@ -176,6 +186,6 @@ public class IdeaService {
     }
 
     private Pageable pageable(int page, int size) {
-        return PageRequest.of(Math.max(page, 0), size <= 0 ? 10 : size);
+        return PageRequest.of(Math.max(page, 0), size <= 0 ? 10 : Math.min(size, 100));
     }
 }

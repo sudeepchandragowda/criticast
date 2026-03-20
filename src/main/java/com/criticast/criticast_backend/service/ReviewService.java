@@ -32,12 +32,36 @@ public class ReviewService {
     }
 
     @Transactional
+    public void deleteReview(Long reviewId, String reviewerEmail) {
+        Review review = reviewRepository.findById(reviewId)
+                .orElseThrow(() -> new NotFoundException("Review not found"));
+
+        User reviewer = userRepository.findByEmail(reviewerEmail)
+                .orElseThrow(() -> new NotFoundException("User not found"));
+
+        if (!review.getReviewer().getId().equals(reviewer.getId())) {
+            throw new BadRequestException("You can only delete your own reviews");
+        }
+
+        Idea idea = review.getIdea();
+        int newTotal = Math.max(idea.getTotalReviews() - 1, 0);
+        double newAvg = newTotal == 0 ? 0.0
+                : (idea.getAvgRating() * idea.getTotalReviews() - review.getRating()) / newTotal;
+
+        idea.setTotalReviews(newTotal);
+        idea.setAvgRating(newAvg);
+        ideaRepository.save(idea);
+
+        reviewRepository.delete(review);
+    }
+
+    @Transactional
     public Review addOrUpdateReview(Long ideaId, String reviewerEmail, int rating, String comment) {
         Idea idea = ideaRepository.findWithCreatorById(ideaId)
                 .orElseThrow(() -> new NotFoundException("Idea not found"));
 
-        if (idea.getStatus() == IdeaStatus.DRAFT) {
-            throw new BadRequestException("Reviews are not allowed on DRAFT ideas");
+        if (idea.getStatus() != IdeaStatus.PUBLISHED) {
+            throw new BadRequestException("Reviews are only allowed on PUBLISHED ideas");
         }
 
         User reviewer = userRepository.findByEmail(reviewerEmail)
@@ -73,12 +97,13 @@ public class ReviewService {
     // --- helpers ---
 
     private Review updateExisting(Review existing, Idea idea, int newRating, String newComment) {
-        int oldTotal = Math.max(idea.getTotalReviews(), 1);
-        double newAvg = (idea.getAvgRating() * oldTotal - existing.getRating() + newRating) / oldTotal;
+        int total = Math.max(idea.getTotalReviews(), 1);
+        double newAvg = (idea.getAvgRating() * total - existing.getRating() + newRating) / total;
 
         existing.setRating(newRating);
         existing.setComment(newComment);
-        idea.setAvgRating(newAvg);
+        idea.setAvgRating(Math.round(newAvg * 100.0) / 100.0);
+        ideaRepository.save(idea);  // persist updated avgRating
 
         return reviewRepository.save(existing);
     }
@@ -93,12 +118,12 @@ public class ReviewService {
         int newTotal = idea.getTotalReviews() + 1;
         double newAvg = (idea.getAvgRating() * idea.getTotalReviews() + rating) / newTotal;
         idea.setTotalReviews(newTotal);
-        idea.setAvgRating(newAvg);
+        idea.setAvgRating(Math.round(newAvg * 100.0) / 100.0);
 
         return reviewRepository.save(review);
     }
 
     private Pageable pageable(int page, int size) {
-        return PageRequest.of(Math.max(page, 0), size <= 0 ? 10 : size);
+        return PageRequest.of(Math.max(page, 0), size <= 0 ? 10 : Math.min(size, 100));
     }
 }

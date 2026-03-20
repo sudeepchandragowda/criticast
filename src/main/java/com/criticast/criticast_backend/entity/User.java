@@ -24,9 +24,7 @@ public class User {
     @Column(nullable = false)
     private UserRole role;
 
-    @Column(name="password_hash")
-//    (no nullable=false)
-//Then later you enforce NOT NULL when you’re ready.
+    @Column(name = "password_hash", nullable = false)
     private String passwordHash;
 
     @Column(nullable = false, updatable = false)

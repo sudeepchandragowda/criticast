@@ -18,4 +18,8 @@ public class CreateIdeaDto {
     @NotBlank(message = "Genre required")
     @Size(max = 50)
     private String genre;
+
+    // Optional: path or URL to an uploaded script file
+    @Size(max = 500)
+    private String scriptUrl;
 }
