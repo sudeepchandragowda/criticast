@@ -1,10 +1,14 @@
 package com.criticast.criticast_backend.controller;
 
 import com.criticast.criticast_backend.dto.CreateIdeaDto;
+import com.criticast.criticast_backend.dto.AddReviewDto;
+import com.criticast.criticast_backend.dto.CreateReviewDto;
 import com.criticast.criticast_backend.dto.IdeaResponseDto;
+import com.criticast.criticast_backend.dto.ReviewResponseDto;
 import com.criticast.criticast_backend.dto.ReviewSummaryDto;
 import com.criticast.criticast_backend.dto.UpdateIdeaDto;
 import com.criticast.criticast_backend.entity.Idea;
+import com.criticast.criticast_backend.entity.Review;
 import com.criticast.criticast_backend.entity.enums.IdeaGenre;
 import com.criticast.criticast_backend.service.IdeaService;
 import com.criticast.criticast_backend.service.ReviewService;
@@ -81,7 +85,16 @@ public class IdeaController {
         return ResponseEntity.noContent().build();
     }
 
-    // Browse endpoints — open to all authenticated users
+    // Browse endpoints — public (no auth required)
+
+    // List all published ideas, sorted by rating
+    @GetMapping
+    public ResponseEntity<Page<IdeaResponseDto>> listIdeas(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        return ResponseEntity.ok(ideaService.getTopIdeas(page, size).map(this::toDto));
+    }
 
     @GetMapping("/{ideaId}")
     public ResponseEntity<IdeaResponseDto> getIdeaById(@PathVariable Long ideaId) {
@@ -120,6 +133,27 @@ public class IdeaController {
         return ResponseEntity.ok(reviewService.getReviewSummary(ideaId));
     }
 
+    // Nested review endpoints — POST requires auth, GET is public
+    @PostMapping("/{ideaId}/reviews")
+    public ResponseEntity<ReviewResponseDto> addReview(
+            @PathVariable Long ideaId,
+            @Valid @RequestBody AddReviewDto dto,
+            Authentication auth
+    ) {
+        Review saved = reviewService.addOrUpdateReview(
+                ideaId, auth.getName(), dto.getRating(), dto.getComment());
+        return ResponseEntity.status(HttpStatus.CREATED).body(toReviewDto(saved));
+    }
+
+    @GetMapping("/{ideaId}/reviews")
+    public ResponseEntity<Page<ReviewResponseDto>> getReviews(
+            @PathVariable Long ideaId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        return ResponseEntity.ok(reviewService.getReviewsByIdeaId(ideaId, page, size).map(this::toReviewDto));
+    }
+
     private IdeaResponseDto toDto(Idea idea) {
         return new IdeaResponseDto(
                 idea.getId(),
@@ -132,6 +166,17 @@ public class IdeaController {
                 idea.getCreatedAt(),
                 idea.getTotalReviews(),
                 idea.getAvgRating()
+        );
+    }
+
+    private ReviewResponseDto toReviewDto(Review review) {
+        return new ReviewResponseDto(
+                review.getId(),
+                review.getRating(),
+                review.getComment(),
+                review.getIdea().getId(),
+                review.getReviewer() != null ? review.getReviewer().getId() : null,
+                review.getCreatedAt()
         );
     }
 }

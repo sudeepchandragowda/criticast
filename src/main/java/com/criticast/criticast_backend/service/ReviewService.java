@@ -36,8 +36,8 @@ public class ReviewService {
         Idea idea = ideaRepository.findWithCreatorById(ideaId)
                 .orElseThrow(() -> new NotFoundException("Idea not found"));
 
-        if (idea.getStatus() != IdeaStatus.PUBLISHED) {
-            throw new BadRequestException("Reviews are only allowed on PUBLISHED ideas");
+        if (idea.getStatus() == IdeaStatus.DRAFT) {
+            throw new BadRequestException("Reviews are not allowed on DRAFT ideas");
         }
 
         User reviewer = userRepository.findByEmail(reviewerEmail)

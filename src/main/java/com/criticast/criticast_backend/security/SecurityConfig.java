@@ -3,6 +3,7 @@ package com.criticast.criticast_backend.security;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -39,6 +40,8 @@ public class SecurityConfig {
                                 "/v3/api-docs/**",
                                 "/swagger-ui.html"
                         ).permitAll()
+                        // Public read-only access to ideas and reviews
+                        .requestMatchers(HttpMethod.GET, "/api/ideas/**").permitAll()
                         .anyRequest().authenticated()
                 )
                 // Return 401 (not 403) when no token is present
