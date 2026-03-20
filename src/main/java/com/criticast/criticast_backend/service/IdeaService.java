@@ -1,41 +1,172 @@
 package com.criticast.criticast_backend.service;
 
-import com.criticast.criticast_backend.dto.ReviewSummaryDto;
+import com.criticast.criticast_backend.dto.UpdateIdeaDto;
 import com.criticast.criticast_backend.entity.Idea;
 import com.criticast.criticast_backend.entity.User;
 import com.criticast.criticast_backend.entity.enums.IdeaGenre;
 import com.criticast.criticast_backend.entity.enums.IdeaStatus;
+import com.criticast.criticast_backend.entity.enums.UserRole;
+import com.criticast.criticast_backend.exception.BadRequestException;
+import com.criticast.criticast_backend.exception.NotFoundException;
 import com.criticast.criticast_backend.repository.IdeaRepository;
+import com.criticast.criticast_backend.repository.ReviewRepository;
 import com.criticast.criticast_backend.repository.UserRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import java.util.List;
 
 @Service
 public class IdeaService {
 
-    @Autowired
-    private IdeaRepository ideaRepository;
+    private final IdeaRepository ideaRepository;
+    private final UserRepository userRepository;
+    private final ReviewRepository reviewRepository;
 
-    @Autowired
-    private UserRepository userRepository;
+    public IdeaService(IdeaRepository ideaRepository,
+                       UserRepository userRepository,
+                       ReviewRepository reviewRepository) {
+        this.ideaRepository = ideaRepository;
+        this.userRepository = userRepository;
+        this.reviewRepository = reviewRepository;
+    }
 
-    public Idea createIdea(String title, String description, String genre, Long creatorId) {
-        User creator = userRepository.findById(creatorId)
-                .orElseThrow(() -> new com.criticast.criticast_backend.exception.NotFoundException("Creator not found"));
+    @Transactional
+    public Idea createIdea(String title, String description, String genre, String creatorEmail) {
+        User creator = userRepository.findByEmail(creatorEmail)
+                .orElseThrow(() -> new NotFoundException("User not found"));
 
         Idea idea = new Idea();
-        idea.setTitle(title);
-        idea.setDescription(description);
-        idea.setGenre(parseGenreOrDefault(genre));;
+        idea.setTitle(title.trim());
+        idea.setDescription(description.trim());
+        idea.setGenre(parseGenre(genre));
         idea.setCreator(creator);
+        idea.setStatus(IdeaStatus.DRAFT);
 
         return ideaRepository.save(idea);
     }
-    private IdeaGenre parseGenreOrDefault(String genre) {
+
+    @Transactional
+    public Idea publishIdea(Long ideaId, String requesterEmail) {
+        Idea idea = loadWithCreator(ideaId);
+        assertOwnerOrAdmin(idea, requesterEmail);
+
+        if (idea.getStatus() != IdeaStatus.DRAFT) {
+            throw new BadRequestException("Only DRAFT ideas can be published");
+        }
+
+        idea.setStatus(IdeaStatus.PUBLISHED);
+        return ideaRepository.save(idea);
+    }
+
+    @Transactional
+    public Idea lockIdea(Long ideaId, String requesterEmail) {
+        Idea idea = loadWithCreator(ideaId);
+        User requester = getUser(requesterEmail);
+
+        boolean isProducerOrAdmin = requester.getRole() == UserRole.PRODUCER
+                || requester.getRole() == UserRole.ADMIN;
+        boolean isOwner = idea.getCreator().getId().equals(requester.getId());
+
+        if (!isProducerOrAdmin && !isOwner) {
+            throw new BadRequestException("Only producers, admins, or the creator can lock an idea");
+        }
+        if (idea.getStatus() != IdeaStatus.PUBLISHED) {
+            throw new BadRequestException("Only PUBLISHED ideas can be locked");
+        }
+
+        idea.setStatus(IdeaStatus.LOCKED);
+        return ideaRepository.save(idea);
+    }
+
+    @Transactional
+    public Idea updateIdea(Long ideaId, UpdateIdeaDto dto, String requesterEmail) {
+        Idea idea = loadWithCreator(ideaId);
+        assertOwnerOrAdmin(idea, requesterEmail);
+
+        if (idea.getStatus() != IdeaStatus.DRAFT) {
+            throw new BadRequestException("Only DRAFT ideas can be edited");
+        }
+
+        idea.setTitle(dto.getTitle().trim());
+        idea.setDescription(dto.getDescription().trim());
+        idea.setGenre(parseGenre(dto.getGenre()));
+        return ideaRepository.save(idea);
+    }
+
+    @Transactional
+    public void deleteIdea(Long ideaId, String requesterEmail) {
+        Idea idea = loadWithCreator(ideaId);
+        assertOwnerOrAdmin(idea, requesterEmail);
+
+        if (idea.getStatus() != IdeaStatus.DRAFT) {
+            throw new BadRequestException("Only DRAFT ideas can be deleted");
+        }
+
+        ideaRepository.delete(idea);
+    }
+
+    @Transactional(readOnly = true)
+    public Idea getIdeaById(Long ideaId) {
+        return ideaRepository.findWithCreatorById(ideaId)
+                .orElseThrow(() -> new NotFoundException("Idea not found"));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<Idea> getIdeasByGenre(IdeaGenre genre, int page, int size) {
+        return ideaRepository.findByGenre(genre, pageable(page, size));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<Idea> getTopIdeas(int page, int size) {
+        return ideaRepository
+                .findAllByStatusOrderByAvgRatingDescTotalReviewsDescCreatedAtDesc(
+                        IdeaStatus.PUBLISHED, pageable(page, size));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<Idea> getRecommendations(String email, int page, int size) {
+        User user = getUser(email);
+        Pageable pageable = pageable(page, size);
+
+        // Find genres the user has rated 4-5 stars
+        List<IdeaGenre> preferredGenres = reviewRepository
+                .findTopGenresByReviewer(user.getId(), PageRequest.of(0, 3));
+
+        if (preferredGenres.isEmpty()) {
+            // No review history yet — return top-rated unreviewed ideas
+            return ideaRepository.findTopUnreviewedIdeas(IdeaStatus.PUBLISHED, user.getId(), pageable);
+        }
+
+        return ideaRepository.findRecommendedIdeas(
+                IdeaStatus.PUBLISHED, preferredGenres, user.getId(), pageable);
+    }
+
+    // --- helpers ---
+
+    private Idea loadWithCreator(Long ideaId) {
+        return ideaRepository.findWithCreatorById(ideaId)
+                .orElseThrow(() -> new NotFoundException("Idea not found"));
+    }
+
+    private User getUser(String email) {
+        return userRepository.findByEmail(email)
+                .orElseThrow(() -> new NotFoundException("User not found"));
+    }
+
+    private void assertOwnerOrAdmin(Idea idea, String requesterEmail) {
+        User requester = getUser(requesterEmail);
+        boolean isOwner = idea.getCreator().getId().equals(requester.getId());
+        boolean isAdmin = requester.getRole() == UserRole.ADMIN;
+        if (!isOwner && !isAdmin) {
+            throw new BadRequestException("You do not have permission to modify this idea");
+        }
+    }
+
+    private IdeaGenre parseGenre(String genre) {
         if (genre == null || genre.isBlank()) return IdeaGenre.OTHER;
         try {
             return IdeaGenre.valueOf(genre.trim().toUpperCase().replace("-", "_").replace(" ", "_"));
@@ -44,41 +175,7 @@ public class IdeaService {
         }
     }
 
-    public Page<Idea> getIdeasByGenre(IdeaGenre genre, int page, int size) {
-        if (page < 0) page = 0;
-        if (size <= 0) size = 10;
-
-        Pageable pageable = PageRequest.of(page, size);
-        return ideaRepository.findByGenre(genre, pageable);
-    }
-
-    public ReviewSummaryDto getReviewSummary(Long ideaId) {
-        Idea idea = ideaRepository.findById(ideaId)
-                .orElseThrow(() -> new com.criticast.criticast_backend.exception.NotFoundException("Idea not found"));
-
-        return new ReviewSummaryDto(
-                idea.getId(),
-                idea.getTotalReviews(),
-                idea.getAvgRating()
-        );
-    }
-
-    public Page<Idea> getTopIdeas(int page, int size) {
-
-        if (page < 0) page = 0;
-        if (size <= 0) size = 10;
-
-        Pageable pageable = PageRequest.of(page, size);
-
-        return ideaRepository
-                .findAllByStatusOrderByAvgRatingDescTotalReviewsDescCreatedAtDesc(
-                        IdeaStatus.PUBLISHED,
-                        pageable
-                );
-    }
-
-    public Idea getIdeaById(Long ideaId) {
-        return ideaRepository.findWithCreatorById(ideaId)
-                .orElseThrow(() -> new com.criticast.criticast_backend.exception.NotFoundException("Idea not found"));
+    private Pageable pageable(int page, int size) {
+        return PageRequest.of(Math.max(page, 0), size <= 0 ? 10 : size);
     }
 }

@@ -3,35 +3,89 @@ package com.criticast.criticast_backend.controller;
 import com.criticast.criticast_backend.dto.CreateIdeaDto;
 import com.criticast.criticast_backend.dto.IdeaResponseDto;
 import com.criticast.criticast_backend.dto.ReviewSummaryDto;
+import com.criticast.criticast_backend.dto.UpdateIdeaDto;
 import com.criticast.criticast_backend.entity.Idea;
 import com.criticast.criticast_backend.entity.enums.IdeaGenre;
 import com.criticast.criticast_backend.service.IdeaService;
+import com.criticast.criticast_backend.service.ReviewService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/ideas")
 public class IdeaController {
 
     private final IdeaService ideaService;
+    private final ReviewService reviewService;
 
-    public IdeaController(IdeaService ideaService) {
+    public IdeaController(IdeaService ideaService, ReviewService reviewService) {
         this.ideaService = ideaService;
+        this.reviewService = reviewService;
     }
 
+    // Only CREATORs, PRODUCERs, and ADMINs can post ideas
     @PostMapping
-    public ResponseEntity<IdeaResponseDto> createIdea(@Valid @RequestBody CreateIdeaDto dto) {
-        Idea idea = ideaService.createIdea(
-                dto.getTitle(),
-                dto.getDescription(),
-                dto.getGenre(),      // service should parse string -> enum
-                dto.getCreatorId()
-        );
-        return ResponseEntity.ok(toDto(idea));
+    @PreAuthorize("hasAnyRole('CREATOR', 'PRODUCER', 'ADMIN')")
+    public ResponseEntity<IdeaResponseDto> createIdea(
+            @Valid @RequestBody CreateIdeaDto dto,
+            Authentication auth
+    ) {
+        Idea idea = ideaService.createIdea(dto.getTitle(), dto.getDescription(), dto.getGenre(), auth.getName());
+        return ResponseEntity.status(HttpStatus.CREATED).body(toDto(idea));
+    }
+
+    // Publish a DRAFT idea (owner or admin)
+    @PatchMapping("/{ideaId}/publish")
+    @PreAuthorize("hasAnyRole('CREATOR', 'PRODUCER', 'ADMIN')")
+    public ResponseEntity<IdeaResponseDto> publishIdea(
+            @PathVariable Long ideaId,
+            Authentication auth
+    ) {
+        return ResponseEntity.ok(toDto(ideaService.publishIdea(ideaId, auth.getName())));
+    }
+
+    // Lock a PUBLISHED idea (producer, admin, or owner)
+    @PatchMapping("/{ideaId}/lock")
+    @PreAuthorize("hasAnyRole('PRODUCER', 'ADMIN', 'CREATOR')")
+    public ResponseEntity<IdeaResponseDto> lockIdea(
+            @PathVariable Long ideaId,
+            Authentication auth
+    ) {
+        return ResponseEntity.ok(toDto(ideaService.lockIdea(ideaId, auth.getName())));
+    }
+
+    // Update a DRAFT idea (owner or admin)
+    @PutMapping("/{ideaId}")
+    @PreAuthorize("hasAnyRole('CREATOR', 'PRODUCER', 'ADMIN')")
+    public ResponseEntity<IdeaResponseDto> updateIdea(
+            @PathVariable Long ideaId,
+            @Valid @RequestBody UpdateIdeaDto dto,
+            Authentication auth
+    ) {
+        return ResponseEntity.ok(toDto(ideaService.updateIdea(ideaId, dto, auth.getName())));
+    }
+
+    // Delete a DRAFT idea (owner or admin)
+    @DeleteMapping("/{ideaId}")
+    @PreAuthorize("hasAnyRole('CREATOR', 'PRODUCER', 'ADMIN')")
+    public ResponseEntity<Void> deleteIdea(
+            @PathVariable Long ideaId,
+            Authentication auth
+    ) {
+        ideaService.deleteIdea(ideaId, auth.getName());
+        return ResponseEntity.noContent().build();
+    }
+
+    // Browse endpoints — open to all authenticated users
+
+    @GetMapping("/{ideaId}")
+    public ResponseEntity<IdeaResponseDto> getIdeaById(@PathVariable Long ideaId) {
+        return ResponseEntity.ok(toDto(ideaService.getIdeaById(ideaId)));
     }
 
     @GetMapping("/genre/{genre}")
@@ -40,20 +94,7 @@ public class IdeaController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size
     ) {
-        Page<IdeaResponseDto> ideas = ideaService
-                .getIdeasByGenre(genre, page, size)
-                .map(this::toDto);
-
-        return ResponseEntity.ok(ideas);
-    }
-
-    @GetMapping("/{ideaId}/reviews/summary")
-    public ResponseEntity<ReviewSummaryDto> getReviewSummary(
-            @PathVariable Long ideaId
-    ) {
-        return ResponseEntity.ok(
-                ideaService.getReviewSummary(ideaId)
-        );
+        return ResponseEntity.ok(ideaService.getIdeasByGenre(genre, page, size).map(this::toDto));
     }
 
     @GetMapping("/top")
@@ -61,20 +102,23 @@ public class IdeaController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size
     ) {
-        Page<IdeaResponseDto> ideas = ideaService
-                .getTopIdeas(page, size)
-                .map(this::toDto);
-
-        return ResponseEntity.ok(ideas);
+        return ResponseEntity.ok(ideaService.getTopIdeas(page, size).map(this::toDto));
     }
 
-    @GetMapping("/{ideaId}")
-    public ResponseEntity<IdeaResponseDto> getIdeaById(@PathVariable Long ideaId) {
-        Idea idea = ideaService.getIdeaById(ideaId);
-        return ResponseEntity.ok(toDto(idea));
+    // Personalized recommendations based on review history
+    @GetMapping("/recommendations")
+    public ResponseEntity<Page<IdeaResponseDto>> getRecommendations(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            Authentication auth
+    ) {
+        return ResponseEntity.ok(ideaService.getRecommendations(auth.getName(), page, size).map(this::toDto));
     }
 
-
+    @GetMapping("/{ideaId}/reviews/summary")
+    public ResponseEntity<ReviewSummaryDto> getReviewSummary(@PathVariable Long ideaId) {
+        return ResponseEntity.ok(reviewService.getReviewSummary(ideaId));
+    }
 
     private IdeaResponseDto toDto(Idea idea) {
         return new IdeaResponseDto(
@@ -91,4 +135,3 @@ public class IdeaController {
         );
     }
 }
-

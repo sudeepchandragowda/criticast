@@ -1,0 +1,21 @@
+package com.criticast.criticast_backend.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import lombok.Data;
+
+@Data
+public class UpdateIdeaDto {
+
+    @NotBlank(message = "Title required")
+    @Size(max = 200)
+    private String title;
+
+    @NotBlank(message = "Description required")
+    @Size(max = 2000)
+    private String description;
+
+    @NotBlank(message = "Genre required")
+    @Size(max = 50)
+    private String genre;
+}

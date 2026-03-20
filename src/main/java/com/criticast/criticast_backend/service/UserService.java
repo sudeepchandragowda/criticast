@@ -2,9 +2,11 @@ package com.criticast.criticast_backend.service;
 
 import com.criticast.criticast_backend.entity.User;
 import com.criticast.criticast_backend.entity.enums.UserRole;
+import com.criticast.criticast_backend.exception.BadRequestException;
+import com.criticast.criticast_backend.exception.NotFoundException;
 import com.criticast.criticast_backend.repository.UserRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -12,39 +14,53 @@ import java.util.Optional;
 @Service
 public class UserService {
 
-    @Autowired
-    private UserRepository userRepository;
+    private final UserRepository userRepository;
 
-    public User createUser(String email, String name, String role) {
-        Optional<User> existing = userRepository.findByEmail(email);
-        if (existing.isPresent()) return existing.get();
-
-        User newUser = new User();
-        newUser.setEmail(email);
-        newUser.setName(name);
-
-        UserRole userRole = parseRoleOrDefault(role);
-        newUser.setRole(userRole);
-
-        return userRepository.save(newUser);
+    public UserService(UserRepository userRepository) {
+        this.userRepository = userRepository;
     }
 
-    private UserRole parseRoleOrDefault(String role) {
-        if (role == null || role.isBlank()) return UserRole.CREATOR;
-        try {
-            return UserRole.valueOf(role.trim().toUpperCase());
-        } catch (IllegalArgumentException ex) {
-            // If someone sends junk like "creatr", fallback
-            return UserRole.CREATOR;
-        }
+    public User getByEmail(String email) {
+        return userRepository.findByEmail(email)
+                .orElseThrow(() -> new NotFoundException("User not found"));
+    }
+
+    public Optional<User> getUserById(Long id) {
+        return userRepository.findById(id);
     }
 
     public List<User> getAllUsers() {
         return userRepository.findAll();
     }
 
-    public Optional<User> getUserById(Long id) {
-        return userRepository.findById(id);
+    @Transactional
+    public User updateRole(String email, String newRoleStr) {
+        User user = getByEmail(email);
+        UserRole newRole = parseRole(newRoleStr);
+
+        // Self-service: VIEWER <-> CREATOR <-> PRODUCER. ADMIN is assigned by admins only.
+        if (newRole == UserRole.ADMIN) {
+            throw new BadRequestException("Cannot self-assign ADMIN role");
+        }
+
+        user.setRole(newRole);
+        return userRepository.save(user);
+    }
+
+    @Transactional
+    public User adminSetRole(Long userId, String newRoleStr) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new NotFoundException("User not found"));
+        user.setRole(parseRole(newRoleStr));
+        return userRepository.save(user);
+    }
+
+    private UserRole parseRole(String role) {
+        if (role == null || role.isBlank()) return UserRole.VIEWER;
+        try {
+            return UserRole.valueOf(role.trim().toUpperCase().replace("-", "_").replace(" ", "_"));
+        } catch (IllegalArgumentException e) {
+            throw new BadRequestException("Invalid role: " + role + ". Valid values: VIEWER, CREATOR, PRODUCER, ADMIN");
+        }
     }
 }
-

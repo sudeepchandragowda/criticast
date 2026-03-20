@@ -4,6 +4,7 @@ import com.criticast.criticast_backend.entity.Idea;
 import com.criticast.criticast_backend.entity.Review;
 import com.criticast.criticast_backend.entity.User;
 import com.criticast.criticast_backend.entity.enums.IdeaStatus;
+import com.criticast.criticast_backend.dto.ReviewSummaryDto;
 import com.criticast.criticast_backend.exception.BadRequestException;
 import com.criticast.criticast_backend.exception.NotFoundException;
 import com.criticast.criticast_backend.repository.IdeaRepository;
@@ -15,8 +16,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
-
 @Service
 public class ReviewService {
 
@@ -24,84 +23,82 @@ public class ReviewService {
     private final IdeaRepository ideaRepository;
     private final UserRepository userRepository;
 
-    public ReviewService(
-            ReviewRepository reviewRepository,
-            IdeaRepository ideaRepository,
-            UserRepository userRepository
-    ) {
+    public ReviewService(ReviewRepository reviewRepository,
+                         IdeaRepository ideaRepository,
+                         UserRepository userRepository) {
         this.reviewRepository = reviewRepository;
         this.ideaRepository = ideaRepository;
         this.userRepository = userRepository;
     }
 
     @Transactional
-    public Review addOrUpdateReview(Long ideaId, Long reviewerId, int rating, String comment) {
-
-        Idea idea = ideaRepository.findById(ideaId)
+    public Review addOrUpdateReview(Long ideaId, String reviewerEmail, int rating, String comment) {
+        Idea idea = ideaRepository.findWithCreatorById(ideaId)
                 .orElseThrow(() -> new NotFoundException("Idea not found"));
 
-        // 🔒 BUSINESS RULE: Only PUBLISHED ideas can be reviewed
         if (idea.getStatus() != IdeaStatus.PUBLISHED) {
-            throw new BadRequestException("Reviews are allowed only for published ideas");
+            throw new BadRequestException("Reviews are only allowed on PUBLISHED ideas");
         }
 
-        User reviewer = userRepository.findById(reviewerId)
-                .orElseThrow(() -> new NotFoundException("Reviewer not found"));
+        User reviewer = userRepository.findByEmail(reviewerEmail)
+                .orElseThrow(() -> new NotFoundException("User not found"));
 
-        return reviewRepository.findByIdea_IdAndReviewer_Id(ideaId, reviewerId)
-                .map(existing -> {
-                    // UPDATE EXISTING REVIEW -> adjust avg by removing old rating, adding new rating
-                    int oldTotal = idea.getTotalReviews();
-                    double oldAvg = idea.getAvgRating();
-                    int oldRating = existing.getRating();
+        // Creators cannot review their own ideas
+        if (idea.getCreator().getId().equals(reviewer.getId())) {
+            throw new BadRequestException("You cannot review your own idea");
+        }
 
-                    existing.setRating(rating);
-                    existing.setComment(comment);
-
-                    if (oldTotal <= 0) oldTotal = 1; // safety
-
-                    double sum = oldAvg * oldTotal;
-                    double newAvg = (sum - oldRating + rating) / oldTotal;
-
-                    idea.setAvgRating(newAvg);
-
-                    return reviewRepository.save(existing);
-                })
-                .orElseGet(() -> {
-                    // NEW REVIEW -> update metrics using incremental formula
-                    Review newReview = new Review();
-                    newReview.setIdea(idea);
-                    newReview.setReviewer(reviewer);
-                    newReview.setRating(rating);
-                    newReview.setComment(comment);
-
-                    int oldTotal = idea.getTotalReviews();
-                    double oldAvg = idea.getAvgRating();
-
-                    int newTotal = oldTotal + 1;
-                    double newAvg = ((oldAvg * oldTotal) + rating) / newTotal;
-
-                    idea.setTotalReviews(newTotal);
-                    idea.setAvgRating(newAvg);
-
-                    return reviewRepository.save(newReview);
-                });
+        return reviewRepository.findByIdea_IdAndReviewer_Id(ideaId, reviewer.getId())
+                .map(existing -> updateExisting(existing, idea, rating, comment))
+                .orElseGet(() -> createNew(idea, reviewer, rating, comment));
     }
-    // ✅ Get all reviews for an idea
+
+    @Transactional(readOnly = true)
+    public ReviewSummaryDto getReviewSummary(Long ideaId) {
+        Idea idea = ideaRepository.findById(ideaId)
+                .orElseThrow(() -> new NotFoundException("Idea not found"));
+        return new ReviewSummaryDto(idea.getId(), idea.getTotalReviews(), idea.getAvgRating());
+    }
+
+    @Transactional(readOnly = true)
     public Page<Review> getReviewsByIdeaId(Long ideaId, int page, int size) {
-        if (page < 0) page = 0;
-        if (size <= 0) size = 10;
-
-        Pageable pageable = PageRequest.of(page, size);
-        return reviewRepository.findByIdeaIdOrderByCreatedAtDesc(ideaId, pageable);
+        return reviewRepository.findByIdeaIdOrderByCreatedAtDesc(ideaId, pageable(page, size));
     }
 
-    // ✅ Get all reviews by a reviewer
+    @Transactional(readOnly = true)
     public Page<Review> getReviewsByReviewerId(Long reviewerId, int page, int size) {
-        if (page < 0) page = 0;
-        if (size <= 0) size = 10;
+        return reviewRepository.findByReviewerIdOrderByCreatedAtDesc(reviewerId, pageable(page, size));
+    }
 
-        Pageable pageable = PageRequest.of(page, size);
-        return reviewRepository.findByReviewerIdOrderByCreatedAtDesc(reviewerId, pageable);
+    // --- helpers ---
+
+    private Review updateExisting(Review existing, Idea idea, int newRating, String newComment) {
+        int oldTotal = Math.max(idea.getTotalReviews(), 1);
+        double newAvg = (idea.getAvgRating() * oldTotal - existing.getRating() + newRating) / oldTotal;
+
+        existing.setRating(newRating);
+        existing.setComment(newComment);
+        idea.setAvgRating(newAvg);
+
+        return reviewRepository.save(existing);
+    }
+
+    private Review createNew(Idea idea, User reviewer, int rating, String comment) {
+        Review review = new Review();
+        review.setIdea(idea);
+        review.setReviewer(reviewer);
+        review.setRating(rating);
+        review.setComment(comment);
+
+        int newTotal = idea.getTotalReviews() + 1;
+        double newAvg = (idea.getAvgRating() * idea.getTotalReviews() + rating) / newTotal;
+        idea.setTotalReviews(newTotal);
+        idea.setAvgRating(newAvg);
+
+        return reviewRepository.save(review);
+    }
+
+    private Pageable pageable(int page, int size) {
+        return PageRequest.of(Math.max(page, 0), size <= 0 ? 10 : size);
     }
 }
