@@ -62,7 +62,7 @@ public class RefreshTokenService {
         RefreshToken newRt = issue(user);
         String newAccessToken = jwtService.generateToken(user.getEmail());
 
-        return new AuthResponseDto(newAccessToken, newRt.getToken(), expirationMinutes * 60);
+        return new AuthResponseDto(newAccessToken, newRt.getToken(), expirationMinutes * 60, user.isEmailVerified());
     }
 
     @Transactional
@@ -73,7 +73,7 @@ public class RefreshTokenService {
         refreshTokenRepository.save(rt);
     }
 
-    public AuthResponseDto buildResponse(String accessToken, RefreshToken rt) {
-        return new AuthResponseDto(accessToken, rt.getToken(), expirationMinutes * 60);
+    public AuthResponseDto buildResponse(String accessToken, RefreshToken rt, boolean emailVerified) {
+        return new AuthResponseDto(accessToken, rt.getToken(), expirationMinutes * 60, emailVerified);
     }
 }

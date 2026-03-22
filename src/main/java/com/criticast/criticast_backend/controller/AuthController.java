@@ -8,7 +8,10 @@ import com.criticast.criticast_backend.service.AuthService;
 import com.criticast.criticast_backend.service.RefreshTokenService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -43,5 +46,19 @@ public class AuthController {
     public ResponseEntity<Void> logout(@Valid @RequestBody RefreshTokenRequestDto dto) {
         refreshTokenService.revoke(dto.getRefreshToken());
         return ResponseEntity.noContent().build();
+    }
+
+    // Verify email via token link (clicked from email)
+    @GetMapping("/verify-email")
+    public ResponseEntity<Map<String, String>> verifyEmail(@RequestParam String token) {
+        authService.verifyEmail(token);
+        return ResponseEntity.ok(Map.of("message", "Email verified successfully. You can now log in."));
+    }
+
+    // Resend verification email — authenticated, for users who didn't receive it
+    @PostMapping("/resend-verification")
+    public ResponseEntity<Map<String, String>> resendVerification(Authentication auth) {
+        authService.resendVerification(auth.getName());
+        return ResponseEntity.ok(Map.of("message", "Verification email sent."));
     }
 }

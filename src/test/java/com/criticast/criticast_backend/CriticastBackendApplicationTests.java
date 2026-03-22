@@ -1,13 +1,12 @@
 package com.criticast.criticast_backend;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
 
-@SpringBootTest
-class CriticastBackendApplicationTests {
+/** Context-load smoke test — uses the shared Testcontainers PostgreSQL from AbstractIntegrationTest. */
+class CriticastBackendApplicationTests extends AbstractIntegrationTest {
 
-	@Test
-	void contextLoads() {
-	}
-
+    @Test
+    void contextLoads() {
+        // Passes if the Spring context starts successfully against the test DB
+    }
 }

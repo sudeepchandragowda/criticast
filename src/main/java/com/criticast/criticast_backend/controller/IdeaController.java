@@ -1,15 +1,17 @@
 package com.criticast.criticast_backend.controller;
 
-import com.criticast.criticast_backend.dto.CreateIdeaDto;
 import com.criticast.criticast_backend.dto.AddReviewDto;
+import com.criticast.criticast_backend.dto.CreateIdeaDto;
 import com.criticast.criticast_backend.dto.CreateReviewDto;
 import com.criticast.criticast_backend.dto.IdeaResponseDto;
+import com.criticast.criticast_backend.dto.RecommendationDto;
 import com.criticast.criticast_backend.dto.ReviewResponseDto;
 import com.criticast.criticast_backend.dto.ReviewSummaryDto;
 import com.criticast.criticast_backend.dto.UpdateIdeaDto;
 import com.criticast.criticast_backend.entity.Idea;
 import com.criticast.criticast_backend.entity.Review;
 import com.criticast.criticast_backend.entity.enums.IdeaGenre;
+import com.criticast.criticast_backend.service.AiRecommendationService;
 import com.criticast.criticast_backend.service.IdeaService;
 import com.criticast.criticast_backend.service.ReviewService;
 import jakarta.validation.Valid;
@@ -20,16 +22,22 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/ideas")
 public class IdeaController {
 
     private final IdeaService ideaService;
     private final ReviewService reviewService;
+    private final AiRecommendationService aiRecommendationService;
 
-    public IdeaController(IdeaService ideaService, ReviewService reviewService) {
+    public IdeaController(IdeaService ideaService,
+                          ReviewService reviewService,
+                          AiRecommendationService aiRecommendationService) {
         this.ideaService = ideaService;
         this.reviewService = reviewService;
+        this.aiRecommendationService = aiRecommendationService;
     }
 
     // Only CREATORs, PRODUCERs, and ADMINs can post ideas
@@ -118,14 +126,10 @@ public class IdeaController {
         return ResponseEntity.ok(ideaService.getTopIdeas(page, size).map(this::toDto));
     }
 
-    // Personalized recommendations based on review history
+    // AI-powered personalized recommendations based on review history
     @GetMapping("/recommendations")
-    public ResponseEntity<Page<IdeaResponseDto>> getRecommendations(
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size,
-            Authentication auth
-    ) {
-        return ResponseEntity.ok(ideaService.getRecommendations(auth.getName(), page, size).map(this::toDto));
+    public ResponseEntity<List<RecommendationDto>> getRecommendations(Authentication auth) {
+        return ResponseEntity.ok(aiRecommendationService.getRecommendations(auth.getName()));
     }
 
     @GetMapping("/{ideaId}/reviews/summary")

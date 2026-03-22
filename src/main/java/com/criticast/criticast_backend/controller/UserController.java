@@ -90,7 +90,7 @@ public class UserController {
     }
 
     private UserResponseDto toDto(User user) {
-        return new UserResponseDto(user.getId(), user.getEmail(), user.getName(), user.getRole().name());
+        return new UserResponseDto(user.getId(), user.getEmail(), user.getName(), user.getRole().name(), user.isEmailVerified());
     }
 
     private IdeaResponseDto toIdeaDto(Idea idea) {
