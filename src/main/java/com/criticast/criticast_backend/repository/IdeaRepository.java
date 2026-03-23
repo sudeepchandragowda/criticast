@@ -37,6 +37,21 @@ public interface IdeaRepository extends JpaRepository<Idea, Long> {
     @EntityGraph(attributePaths = "creator")
     Optional<Idea> findWithCreatorById(Long id);
 
+    // Full-text search across title and description (published ideas only)
+    @EntityGraph(attributePaths = "creator")
+    @Query("""
+            SELECT i FROM Idea i
+            WHERE i.status = :status
+            AND (LOWER(i.title) LIKE LOWER(CONCAT('%', :q, '%'))
+              OR LOWER(i.description) LIKE LOWER(CONCAT('%', :q, '%')))
+            ORDER BY i.avgRating DESC, i.totalReviews DESC, i.createdAt DESC
+            """)
+    Page<Idea> searchByStatusAndQuery(
+            @Param("status") IdeaStatus status,
+            @Param("q") String q,
+            Pageable pageable
+    );
+
     // For personalized recommendations: published ideas in preferred genres not yet reviewed by user
     @EntityGraph(attributePaths = "creator")
     @Query("""

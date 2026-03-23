@@ -120,6 +120,12 @@ public class IdeaService {
     }
 
     @Transactional(readOnly = true)
+    public Page<Idea> getMyIdeas(String email, int page, int size) {
+        User user = getUser(email);
+        return ideaRepository.findByCreatorIdOrderByCreatedAtDesc(user.getId(), pageable(page, size));
+    }
+
+    @Transactional(readOnly = true)
     public Idea getIdeaById(Long ideaId) {
         return ideaRepository.findWithCreatorById(ideaId)
                 .orElseThrow(() -> new NotFoundException("Idea not found"));
@@ -135,6 +141,20 @@ public class IdeaService {
         return ideaRepository
                 .findAllByStatusOrderByAvgRatingDescTotalReviewsDescCreatedAtDesc(
                         IdeaStatus.PUBLISHED, pageable(page, size));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<Idea> browseIdeas(String search, IdeaGenre genre, int page, int size) {
+        Pageable pageable = pageable(page, size);
+        if (search != null && !search.isBlank()) {
+            return ideaRepository.searchByStatusAndQuery(IdeaStatus.PUBLISHED, search.trim(), pageable);
+        }
+        if (genre != null) {
+            return ideaRepository.findByGenre(genre, pageable);
+        }
+        return ideaRepository
+                .findAllByStatusOrderByAvgRatingDescTotalReviewsDescCreatedAtDesc(
+                        IdeaStatus.PUBLISHED, pageable);
     }
 
     @Transactional(readOnly = true)

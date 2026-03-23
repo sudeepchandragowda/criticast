@@ -93,15 +93,31 @@ public class IdeaController {
         return ResponseEntity.noContent().build();
     }
 
+    // My ideas — all ideas (including drafts) for the authenticated user
+    @GetMapping("/my")
+    public ResponseEntity<Page<IdeaResponseDto>> getMyIdeas(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            Authentication auth
+    ) {
+        return ResponseEntity.ok(ideaService.getMyIdeas(auth.getName(), page, size).map(this::toDto));
+    }
+
     // Browse endpoints — public (no auth required)
 
-    // List all published ideas, sorted by rating
+    // List published ideas — optionally filtered by search or genre
     @GetMapping
     public ResponseEntity<Page<IdeaResponseDto>> listIdeas(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) String genre
     ) {
-        return ResponseEntity.ok(ideaService.getTopIdeas(page, size).map(this::toDto));
+        IdeaGenre genreEnum = null;
+        if (genre != null && !genre.isBlank()) {
+            try { genreEnum = IdeaGenre.valueOf(genre.trim().toUpperCase()); } catch (IllegalArgumentException ignored) {}
+        }
+        return ResponseEntity.ok(ideaService.browseIdeas(search, genreEnum, page, size).map(this::toDto));
     }
 
     @GetMapping("/{ideaId}")
