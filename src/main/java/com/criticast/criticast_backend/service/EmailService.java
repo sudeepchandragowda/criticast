@@ -18,8 +18,8 @@ public class EmailService {
     @Value("${resend.api.key:}")
     private String apiKey;
 
-    @Value("${app.base.url:https://criticast-backend-pkm8.onrender.com}")
-    private String baseUrl;
+    @Value("${app.frontend.url:https://criticast-frontend.vercel.app}")
+    private String frontendUrl;
 
     private final RestClient restClient = RestClient.create();
 
@@ -33,7 +33,7 @@ public class EmailService {
             return;
         }
 
-        String verifyUrl = baseUrl + "/api/auth/verify-email?token=" + token;
+        String verifyUrl = frontendUrl + "/verify-email?token=" + token;
 
         Map<String, Object> body = Map.of(
                 "from", "CritiCast <noreply@criticast.com>",
