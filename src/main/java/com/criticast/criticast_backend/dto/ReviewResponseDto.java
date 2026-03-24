@@ -8,6 +8,7 @@ public record ReviewResponseDto(
         String comment,
         Long ideaId,
         Long reviewerId,
-        LocalDateTime createdAt
+        LocalDateTime createdAt,
+        LocalDateTime updatedAt
 ) {}
 

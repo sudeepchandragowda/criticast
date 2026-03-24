@@ -89,10 +89,6 @@ public class IdeaService {
         Idea idea = loadWithCreator(ideaId);
         assertOwnerOrAdmin(idea, requesterEmail);
 
-        if (idea.getStatus() != IdeaStatus.DRAFT) {
-            throw new BadRequestException("Only DRAFT ideas can be edited — published or shortlisted ideas are locked from edits");
-        }
-
         idea.setTitle(dto.getTitle().trim());
         idea.setDescription(dto.getDescription().trim());
         idea.setGenre(parseGenre(dto.getGenre()));

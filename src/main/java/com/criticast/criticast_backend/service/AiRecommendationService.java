@@ -216,6 +216,7 @@ public class AiRecommendationService {
                 idea.getCreator().getId(),
                 idea.getCreator().getName(),
                 idea.getCreatedAt(),
+                idea.getUpdatedAt(),
                 idea.getTotalReviews(),
                 idea.getAvgRating(),
                 idea.getScriptUrl()

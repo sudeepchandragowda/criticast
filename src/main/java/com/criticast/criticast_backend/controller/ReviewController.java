@@ -61,7 +61,8 @@ public class ReviewController {
                 review.getComment(),
                 review.getIdea().getId(),
                 review.getReviewer() != null ? review.getReviewer().getId() : null,
-                review.getCreatedAt()
+                review.getCreatedAt(),
+                review.getUpdatedAt()
         );
     }
 }

@@ -194,6 +194,7 @@ public class IdeaController {
                 idea.getCreator().getId(),
                 idea.getCreator().getName(),
                 idea.getCreatedAt(),
+                idea.getUpdatedAt(),
                 idea.getTotalReviews(),
                 idea.getAvgRating(),
                 idea.getScriptUrl()
@@ -207,7 +208,8 @@ public class IdeaController {
                 review.getComment(),
                 review.getIdea().getId(),
                 review.getReviewer() != null ? review.getReviewer().getId() : null,
-                review.getCreatedAt()
+                review.getCreatedAt(),
+                review.getUpdatedAt()
         );
     }
 }

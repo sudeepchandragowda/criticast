@@ -98,7 +98,7 @@ public class UserController {
                 idea.getId(), idea.getTitle(), idea.getDescription(),
                 idea.getGenre().name(), idea.getStatus().name(),
                 idea.getCreator().getId(), idea.getCreator().getName(),
-                idea.getCreatedAt(), idea.getTotalReviews(), idea.getAvgRating(),
+                idea.getCreatedAt(), idea.getUpdatedAt(), idea.getTotalReviews(), idea.getAvgRating(),
                 idea.getScriptUrl()
         );
     }

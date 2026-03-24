@@ -16,6 +16,7 @@ public class IdeaResponseDto {
     private Long creatorId;
     private String creatorName;
     private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
     private int totalReviews;
     private double avgRating;
     private String scriptUrl;
