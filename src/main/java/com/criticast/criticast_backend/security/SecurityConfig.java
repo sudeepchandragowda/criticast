@@ -24,13 +24,12 @@ import java.util.List;
 public class SecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
+    private final OAuthSuccessHandler oAuthSuccessHandler;
 
-    // @Lazy breaks the potential circular dependency:
-    // SecurityConfig → JwtAuthFilter → UserDetailsService → UserRepository
-    // Without @Lazy, Spring may try to fully build JwtAuthFilter before SecurityConfig
-    // has registered the PasswordEncoder bean that AuthenticationConfiguration needs.
-    public SecurityConfig(@Lazy JwtAuthFilter jwtAuthFilter) {
+    public SecurityConfig(@Lazy JwtAuthFilter jwtAuthFilter,
+                          OAuthSuccessHandler oAuthSuccessHandler) {
         this.jwtAuthFilter = jwtAuthFilter;
+        this.oAuthSuccessHandler = oAuthSuccessHandler;
     }
 
     @Bean
@@ -38,21 +37,21 @@ public class SecurityConfig {
         return http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(csrf -> csrf.disable())
-                .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                // OAuth2 needs a brief session during the redirect handshake
+                .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/health").permitAll()
                         .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers("/oauth2/**", "/login/oauth2/**").permitAll()
                         .requestMatchers(
                                 "/swagger-ui/**",
                                 "/v3/api-docs/**",
                                 "/swagger-ui.html"
                         ).permitAll()
-                        // Public read-only access to ideas, reviews, and creator portfolios
                         .requestMatchers(HttpMethod.GET, "/api/ideas/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/users/*/ideas").permitAll()
                         .anyRequest().authenticated()
                 )
-                // Return 401 (not 403) when no token is present
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint((req, res, e) -> {
                             res.setStatus(401);
@@ -62,6 +61,9 @@ public class SecurityConfig {
                             );
                         })
                 )
+                .oauth2Login(oauth -> oauth
+                        .successHandler(oAuthSuccessHandler)
+                )
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();
     }
@@ -69,8 +71,6 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        // Allow any origin for now — replace with your frontend URL when known
-        // e.g. config.setAllowedOrigins(List.of("https://criticast.vercel.app"));
         config.setAllowedOriginPatterns(List.of("*"));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));

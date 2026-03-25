@@ -24,8 +24,14 @@ public class User {
     @Column(nullable = false)
     private UserRole role;
 
-    @Column(name = "password_hash", nullable = false)
+    @Column(name = "password_hash")
     private String passwordHash;
+
+    @Column(name = "auth_provider", nullable = false, length = 20)
+    private String authProvider = "EMAIL";
+
+    @Column(name = "provider_id")
+    private String providerId;
 
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
