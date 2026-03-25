@@ -12,7 +12,6 @@ public class CreateIdeaDto {
     private String title;
 
     @NotBlank(message = "Description required")
-    @Size(max = 2000)
     private String description;
 
     @NotBlank(message = "Genre required")
