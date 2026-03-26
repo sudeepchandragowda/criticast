@@ -219,7 +219,8 @@ public class AiRecommendationService {
                 idea.getUpdatedAt(),
                 idea.getTotalReviews(),
                 idea.getAvgRating(),
-                idea.getScriptUrl()
+                idea.getScriptUrl(),
+                idea.getVideoUrl()
         );
     }
 
