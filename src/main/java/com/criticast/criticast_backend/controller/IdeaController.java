@@ -47,7 +47,7 @@ public class IdeaController {
             @Valid @RequestBody CreateIdeaDto dto,
             Authentication auth
     ) {
-        Idea idea = ideaService.createIdea(dto.getTitle(), dto.getDescription(), dto.getGenre(), dto.getScriptUrl(), auth.getName());
+        Idea idea = ideaService.createIdea(dto.getTitle(), dto.getDescription(), dto.getGenre(), dto.getScriptUrl(), dto.getVideoUrl(), auth.getName());
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(idea));
     }
 
@@ -197,7 +197,8 @@ public class IdeaController {
                 idea.getUpdatedAt(),
                 idea.getTotalReviews(),
                 idea.getAvgRating(),
-                idea.getScriptUrl()
+                idea.getScriptUrl(),
+                idea.getVideoUrl()
         );
     }
 

@@ -21,4 +21,8 @@ public class CreateIdeaDto {
     // Optional: path or URL to an uploaded script file
     @Size(max = 500)
     private String scriptUrl;
+
+    // Optional: YouTube or Vimeo embed URL
+    @Size(max = 500)
+    private String videoUrl;
 }

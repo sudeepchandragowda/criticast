@@ -20,4 +20,5 @@ public class IdeaResponseDto {
     private int totalReviews;
     private double avgRating;
     private String scriptUrl;
+    private String videoUrl;
 }

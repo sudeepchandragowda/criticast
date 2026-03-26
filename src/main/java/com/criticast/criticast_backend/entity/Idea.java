@@ -46,6 +46,10 @@ public class Idea {
     @Column(length = 500)
     private String scriptUrl;
 
+    // Optional: YouTube or Vimeo URL
+    @Column(length = 500)
+    private String videoUrl;
+
     @Column(nullable = false)
     private int totalReviews = 0;
 

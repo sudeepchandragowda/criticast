@@ -21,4 +21,8 @@ public class UpdateIdeaDto {
     // Optional: update script reference
     @Size(max = 500)
     private String scriptUrl;
+
+    // Optional: YouTube or Vimeo embed URL
+    @Size(max = 500)
+    private String videoUrl;
 }

@@ -35,7 +35,7 @@ public class IdeaService {
     }
 
     @Transactional
-    public Idea createIdea(String title, String description, String genre, String scriptUrl, String creatorEmail) {
+    public Idea createIdea(String title, String description, String genre, String scriptUrl, String videoUrl, String creatorEmail) {
         User creator = userRepository.findByEmail(creatorEmail)
                 .orElseThrow(() -> new NotFoundException("User not found"));
 
@@ -44,6 +44,7 @@ public class IdeaService {
         idea.setDescription(description.trim());
         idea.setGenre(parseGenre(genre));
         idea.setScriptUrl(scriptUrl);
+        idea.setVideoUrl(videoUrl);
         idea.setCreator(creator);
         idea.setStatus(IdeaStatus.DRAFT);
 
@@ -94,6 +95,9 @@ public class IdeaService {
         idea.setGenre(parseGenre(dto.getGenre()));
         if (dto.getScriptUrl() != null) {
             idea.setScriptUrl(dto.getScriptUrl());
+        }
+        if (dto.getVideoUrl() != null) {
+            idea.setVideoUrl(dto.getVideoUrl());
         }
         return ideaRepository.save(idea);
     }

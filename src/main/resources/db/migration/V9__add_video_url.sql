@@ -1,0 +1,1 @@
+ALTER TABLE ideas ADD COLUMN video_url VARCHAR(500);
