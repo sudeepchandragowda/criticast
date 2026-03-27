@@ -25,13 +25,19 @@ public class IdeaService {
     private final IdeaRepository ideaRepository;
     private final UserRepository userRepository;
     private final ReviewRepository reviewRepository;
+    private final EmailService emailService;
+
+    private static final List<IdeaStatus> VISIBLE_STATUSES =
+            List.of(IdeaStatus.PUBLISHED, IdeaStatus.SHORTLISTED);
 
     public IdeaService(IdeaRepository ideaRepository,
                        UserRepository userRepository,
-                       ReviewRepository reviewRepository) {
+                       ReviewRepository reviewRepository,
+                       EmailService emailService) {
         this.ideaRepository = ideaRepository;
         this.userRepository = userRepository;
         this.reviewRepository = reviewRepository;
+        this.emailService = emailService;
     }
 
     @Transactional
@@ -82,7 +88,16 @@ public class IdeaService {
         }
 
         idea.setStatus(IdeaStatus.SHORTLISTED);
-        return ideaRepository.save(idea);
+        Idea saved = ideaRepository.save(idea);
+
+        // Notify the creator by email
+        emailService.sendShortlistNotification(
+                idea.getCreator().getEmail(),
+                idea.getCreator().getName(),
+                idea.getTitle()
+        );
+
+        return saved;
     }
 
     @Transactional
@@ -139,22 +154,22 @@ public class IdeaService {
     @Transactional(readOnly = true)
     public Page<Idea> getTopIdeas(int page, int size) {
         return ideaRepository
-                .findAllByStatusOrderByAvgRatingDescTotalReviewsDescCreatedAtDesc(
-                        IdeaStatus.PUBLISHED, pageable(page, size));
+                .findAllByStatusInOrderByAvgRatingDescTotalReviewsDescCreatedAtDesc(
+                        VISIBLE_STATUSES, pageable(page, size));
     }
 
     @Transactional(readOnly = true)
     public Page<Idea> browseIdeas(String search, IdeaGenre genre, int page, int size) {
         Pageable pageable = pageable(page, size);
         if (search != null && !search.isBlank()) {
-            return ideaRepository.searchByStatusAndQuery(IdeaStatus.PUBLISHED, search.trim(), pageable);
+            return ideaRepository.searchByStatusesAndQuery(VISIBLE_STATUSES, search.trim(), pageable);
         }
         if (genre != null) {
-            return ideaRepository.findByGenre(genre, pageable);
+            return ideaRepository.findByStatusesAndGenre(VISIBLE_STATUSES, genre, pageable);
         }
         return ideaRepository
-                .findAllByStatusOrderByAvgRatingDescTotalReviewsDescCreatedAtDesc(
-                        IdeaStatus.PUBLISHED, pageable);
+                .findAllByStatusInOrderByAvgRatingDescTotalReviewsDescCreatedAtDesc(
+                        VISIBLE_STATUSES, pageable);
     }
 
     @Transactional(readOnly = true)

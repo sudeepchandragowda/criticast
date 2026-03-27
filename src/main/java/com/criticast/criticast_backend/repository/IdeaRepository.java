@@ -35,20 +35,39 @@ public interface IdeaRepository extends JpaRepository<Idea, Long> {
     );
 
     @EntityGraph(attributePaths = "creator")
+    Page<Idea> findAllByStatusInOrderByAvgRatingDescTotalReviewsDescCreatedAtDesc(
+            List<IdeaStatus> statuses,
+            Pageable pageable
+    );
+
+    @EntityGraph(attributePaths = "creator")
     Optional<Idea> findWithCreatorById(Long id);
 
-    // Full-text search across title and description (published ideas only)
+    // Full-text search across title and description (published + shortlisted ideas)
     @EntityGraph(attributePaths = "creator")
     @Query("""
             SELECT i FROM Idea i
-            WHERE i.status = :status
+            WHERE i.status IN :statuses
             AND (LOWER(i.title) LIKE LOWER(CONCAT('%', :q, '%'))
               OR LOWER(i.description) LIKE LOWER(CONCAT('%', :q, '%')))
             ORDER BY i.avgRating DESC, i.totalReviews DESC, i.createdAt DESC
             """)
-    Page<Idea> searchByStatusAndQuery(
-            @Param("status") IdeaStatus status,
+    Page<Idea> searchByStatusesAndQuery(
+            @Param("statuses") List<IdeaStatus> statuses,
             @Param("q") String q,
+            Pageable pageable
+    );
+
+    @EntityGraph(attributePaths = "creator")
+    @Query("""
+            SELECT i FROM Idea i
+            WHERE i.status IN :statuses
+            AND i.genre = :genre
+            ORDER BY i.avgRating DESC, i.totalReviews DESC, i.createdAt DESC
+            """)
+    Page<Idea> findByStatusesAndGenre(
+            @Param("statuses") List<IdeaStatus> statuses,
+            @Param("genre") IdeaGenre genre,
             Pageable pageable
     );
 

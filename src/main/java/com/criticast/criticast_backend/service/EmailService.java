@@ -58,6 +58,56 @@ public class EmailService {
         }
     }
 
+    public void sendShortlistNotification(String toEmail, String creatorName, String ideaTitle) {
+        if (apiKey == null || apiKey.isBlank()) {
+            log.warn("RESEND_API_KEY not set — skipping shortlist notification to {}", toEmail);
+            return;
+        }
+
+        String ideaUrl = frontendUrl + "/browse";
+
+        Map<String, Object> body = Map.of(
+                "from", "CritiCast <noreply@criticast.com>",
+                "to", List.of(toEmail),
+                "subject", "Your idea was shortlisted on CritiCast! 🎉",
+                "html", buildShortlistHtml(creatorName, ideaTitle, ideaUrl)
+        );
+
+        try {
+            restClient.post()
+                    .uri("https://api.resend.com/emails")
+                    .header("Authorization", "Bearer " + apiKey)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(body)
+                    .retrieve()
+                    .body(String.class);
+
+            log.info("Shortlist notification sent to {}", toEmail);
+        } catch (Exception e) {
+            log.error("Failed to send shortlist notification to {}: {}", toEmail, e.getMessage());
+        }
+    }
+
+    private String buildShortlistHtml(String name, String ideaTitle, String browseUrl) {
+        return """
+                <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:32px">
+                  <h2 style="color:#1a1a1a">Great news, %s!</h2>
+                  <p style="color:#555">
+                    A producer has shortlisted your idea <strong>"%s"</strong> on CritiCast.
+                    This means they're interested and may reach out soon.
+                  </p>
+                  <a href="%s"
+                     style="display:inline-block;background:#000;color:#fff;padding:12px 24px;
+                            border-radius:6px;text-decoration:none;font-weight:600;margin:16px 0">
+                    View on CritiCast
+                  </a>
+                  <p style="color:#999;font-size:12px;margin-top:24px">
+                    Keep creating — the best ideas get noticed.
+                  </p>
+                </div>
+                """.formatted(name, ideaTitle, browseUrl);
+    }
+
     private String buildHtml(String name, String verifyUrl) {
         return """
                 <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:32px">
