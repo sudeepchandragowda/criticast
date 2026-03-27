@@ -22,7 +22,7 @@ public class OpenApiConfig {
     public OpenAPI openAPI() {
         return new OpenAPI()
                 .info(new Info()
-                        .title("CritiCast API")
+                        .title("Criticast API")
                         .description("AI-enabled platform for aggregating and analyzing creative content reviews")
                         .version("1.0.0"))
                 .addSecurityItem(new SecurityRequirement().addList("Bearer"));

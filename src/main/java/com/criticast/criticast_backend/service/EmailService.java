@@ -36,9 +36,9 @@ public class EmailService {
         String verifyUrl = frontendUrl + "/verify-email?token=" + token;
 
         Map<String, Object> body = Map.of(
-                "from", "CritiCast <noreply@criticast.com>",
+                "from", "Criticast <noreply@criticast.com>",
                 "to", List.of(toEmail),
-                "subject", "Verify your CritiCast email",
+                "subject", "Verify your Criticast email",
                 "html", buildHtml(name, verifyUrl)
         );
 
@@ -67,9 +67,9 @@ public class EmailService {
         String ideaUrl = frontendUrl + "/ideas/" + ideaId;
 
         Map<String, Object> body = Map.of(
-                "from", "CritiCast <noreply@criticast.com>",
+                "from", "Criticast <noreply@criticast.com>",
                 "to", List.of(toEmail),
-                "subject", "Your idea was shortlisted on CritiCast! 🎉",
+                "subject", "Your idea was shortlisted on Criticast! 🎉",
                 "html", buildShortlistHtml(creatorName, ideaTitle, ideaUrl)
         );
 
@@ -93,13 +93,13 @@ public class EmailService {
                 <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:32px">
                   <h2 style="color:#1a1a1a">Great news, %s!</h2>
                   <p style="color:#555">
-                    A producer has shortlisted your idea <strong>"%s"</strong> on CritiCast.
+                    A producer has shortlisted your idea <strong>"%s"</strong> on Criticast.
                     This means they're interested and may reach out soon.
                   </p>
                   <a href="%s"
                      style="display:inline-block;background:#000;color:#fff;padding:12px 24px;
                             border-radius:6px;text-decoration:none;font-weight:600;margin:16px 0">
-                    View on CritiCast
+                    View on Criticast
                   </a>
                   <p style="color:#999;font-size:12px;margin-top:24px">
                     Keep creating — the best ideas get noticed.
@@ -111,7 +111,7 @@ public class EmailService {
     private String buildHtml(String name, String verifyUrl) {
         return """
                 <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:32px">
-                  <h2 style="color:#1a1a1a">Welcome to CritiCast, %s!</h2>
+                  <h2 style="color:#1a1a1a">Welcome to Criticast, %s!</h2>
                   <p style="color:#555">Please verify your email address to get started.</p>
                   <a href="%s"
                      style="display:inline-block;background:#000;color:#fff;padding:12px 24px;
@@ -120,7 +120,7 @@ public class EmailService {
                   </a>
                   <p style="color:#999;font-size:12px;margin-top:24px">
                     This link expires in 24 hours.<br>
-                    If you didn't create a CritiCast account, you can safely ignore this email.
+                    If you didn't create a Criticast account, you can safely ignore this email.
                   </p>
                 </div>
                 """.formatted(name, verifyUrl);
