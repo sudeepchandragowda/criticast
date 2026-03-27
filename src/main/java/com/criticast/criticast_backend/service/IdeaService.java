@@ -28,7 +28,7 @@ public class IdeaService {
     private final EmailService emailService;
 
     private static final List<IdeaStatus> VISIBLE_STATUSES =
-            List.of(IdeaStatus.PUBLISHED, IdeaStatus.SHORTLISTED);
+            List.of(IdeaStatus.PUBLISHED);
 
     public IdeaService(IdeaRepository ideaRepository,
                        UserRepository userRepository,
@@ -68,37 +68,6 @@ public class IdeaService {
 
         idea.setStatus(IdeaStatus.PUBLISHED);
         return ideaRepository.save(idea);
-    }
-
-    @Transactional
-    public Idea shortlistIdea(Long ideaId, String requesterEmail) {
-        Idea idea = loadWithCreator(ideaId);
-        User requester = getUser(requesterEmail);
-
-        boolean isProducerOrAdmin = requester.getRole() == UserRole.PRODUCER
-                || requester.getRole() == UserRole.ADMIN;
-        if (!isProducerOrAdmin) {
-            throw new BadRequestException("Only producers or admins can shortlist an idea");
-        }
-        if (idea.getStatus() == IdeaStatus.DRAFT) {
-            throw new BadRequestException("Cannot shortlist a DRAFT idea — publish it first");
-        }
-        if (idea.getStatus() == IdeaStatus.SHORTLISTED) {
-            throw new BadRequestException("Idea is already shortlisted");
-        }
-
-        idea.setStatus(IdeaStatus.SHORTLISTED);
-        Idea saved = ideaRepository.save(idea);
-
-        // Notify the creator by email
-        emailService.sendShortlistNotification(
-                idea.getCreator().getEmail(),
-                idea.getCreator().getName(),
-                idea.getTitle(),
-                idea.getId()
-        );
-
-        return saved;
     }
 
     @Transactional

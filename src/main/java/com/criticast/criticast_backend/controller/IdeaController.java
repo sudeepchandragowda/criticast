@@ -61,16 +61,6 @@ public class IdeaController {
         return ResponseEntity.ok(toDto(ideaService.publishIdea(ideaId, auth.getName())));
     }
 
-    // Shortlist a PUBLISHED idea — producers signal interest (no approve/reject)
-    @PatchMapping("/{ideaId}/shortlist")
-    @PreAuthorize("hasAnyRole('PRODUCER', 'ADMIN')")
-    public ResponseEntity<IdeaResponseDto> shortlistIdea(
-            @PathVariable Long ideaId,
-            Authentication auth
-    ) {
-        return ResponseEntity.ok(toDto(ideaService.shortlistIdea(ideaId, auth.getName())));
-    }
-
     // Update a DRAFT idea (owner or admin)
     @PutMapping("/{ideaId}")
     @PreAuthorize("hasAnyRole('CREATOR', 'PRODUCER', 'ADMIN')")
