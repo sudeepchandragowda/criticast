@@ -58,13 +58,13 @@ public class EmailService {
         }
     }
 
-    public void sendShortlistNotification(String toEmail, String creatorName, String ideaTitle) {
+    public void sendShortlistNotification(String toEmail, String creatorName, String ideaTitle, Long ideaId) {
         if (apiKey == null || apiKey.isBlank()) {
             log.warn("RESEND_API_KEY not set — skipping shortlist notification to {}", toEmail);
             return;
         }
 
-        String ideaUrl = frontendUrl + "/browse";
+        String ideaUrl = frontendUrl + "/ideas/" + ideaId;
 
         Map<String, Object> body = Map.of(
                 "from", "CritiCast <noreply@criticast.com>",

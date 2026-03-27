@@ -94,7 +94,8 @@ public class IdeaService {
         emailService.sendShortlistNotification(
                 idea.getCreator().getEmail(),
                 idea.getCreator().getName(),
-                idea.getTitle()
+                idea.getTitle(),
+                idea.getId()
         );
 
         return saved;
