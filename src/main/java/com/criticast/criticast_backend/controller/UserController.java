@@ -96,7 +96,7 @@ public class UserController {
     private IdeaResponseDto toIdeaDto(Idea idea) {
         return new IdeaResponseDto(
                 idea.getId(), idea.getTitle(), idea.getDescription(),
-                idea.getGenre().name(), idea.getStatus().name(),
+                idea.getCategory().name(), idea.getGenre().name(), idea.getStatus().name(),
                 idea.getCreator().getId(), idea.getCreator().getName(),
                 idea.getCreatedAt(), idea.getUpdatedAt(), idea.getTotalReviews(), idea.getAvgRating(),
                 idea.getScriptUrl(), idea.getVideoUrl()
