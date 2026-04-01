@@ -1,5 +1,6 @@
 package com.criticast.criticast_backend.entity;
 
+import com.criticast.criticast_backend.entity.enums.IdeaCategory;
 import com.criticast.criticast_backend.entity.enums.IdeaGenre;
 import com.criticast.criticast_backend.entity.enums.IdeaStatus;
 import jakarta.persistence.*;
@@ -21,6 +22,10 @@ public class Idea {
 
     @Column(nullable = false, columnDefinition = "TEXT")
     private String description;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 50)
+    private IdeaCategory category = IdeaCategory.CONTENT;
 
     // ✅ Enum instead of String
     @Enumerated(EnumType.STRING)

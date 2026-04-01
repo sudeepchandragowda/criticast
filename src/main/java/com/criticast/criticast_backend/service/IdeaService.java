@@ -3,6 +3,7 @@ package com.criticast.criticast_backend.service;
 import com.criticast.criticast_backend.dto.UpdateIdeaDto;
 import com.criticast.criticast_backend.entity.Idea;
 import com.criticast.criticast_backend.entity.User;
+import com.criticast.criticast_backend.entity.enums.IdeaCategory;
 import com.criticast.criticast_backend.entity.enums.IdeaGenre;
 import com.criticast.criticast_backend.entity.enums.IdeaStatus;
 import com.criticast.criticast_backend.entity.enums.UserRole;
@@ -41,13 +42,14 @@ public class IdeaService {
     }
 
     @Transactional
-    public Idea createIdea(String title, String description, String genre, String scriptUrl, String videoUrl, String creatorEmail) {
+    public Idea createIdea(String title, String description, String category, String genre, String scriptUrl, String videoUrl, String creatorEmail) {
         User creator = userRepository.findByEmail(creatorEmail)
                 .orElseThrow(() -> new NotFoundException("User not found"));
 
         Idea idea = new Idea();
         idea.setTitle(title.trim());
         idea.setDescription(description.trim());
+        idea.setCategory(parseCategory(category));
         idea.setGenre(parseGenre(genre));
         idea.setScriptUrl(scriptUrl);
         idea.setVideoUrl(videoUrl);
@@ -77,6 +79,7 @@ public class IdeaService {
 
         idea.setTitle(dto.getTitle().trim());
         idea.setDescription(dto.getDescription().trim());
+        idea.setCategory(parseCategory(dto.getCategory()));
         idea.setGenre(parseGenre(dto.getGenre()));
         if (dto.getScriptUrl() != null) {
             idea.setScriptUrl(dto.getScriptUrl());
@@ -129,13 +132,16 @@ public class IdeaService {
     }
 
     @Transactional(readOnly = true)
-    public Page<Idea> browseIdeas(String search, IdeaGenre genre, int page, int size) {
+    public Page<Idea> browseIdeas(String search, IdeaGenre genre, IdeaCategory category, int page, int size) {
         Pageable pageable = pageable(page, size);
         if (search != null && !search.isBlank()) {
             return ideaRepository.searchByStatusesAndQuery(VISIBLE_STATUSES, search.trim(), pageable);
         }
         if (genre != null) {
             return ideaRepository.findByStatusesAndGenre(VISIBLE_STATUSES, genre, pageable);
+        }
+        if (category != null) {
+            return ideaRepository.findByStatusesAndCategory(VISIBLE_STATUSES, category, pageable);
         }
         return ideaRepository
                 .findAllByStatusInOrderByAvgRatingDescTotalReviewsDescCreatedAtDesc(
@@ -178,6 +184,15 @@ public class IdeaService {
         boolean isAdmin = requester.getRole() == UserRole.ADMIN;
         if (!isOwner && !isAdmin) {
             throw new BadRequestException("You do not have permission to modify this idea");
+        }
+    }
+
+    private IdeaCategory parseCategory(String category) {
+        if (category == null || category.isBlank()) return IdeaCategory.CONTENT;
+        try {
+            return IdeaCategory.valueOf(category.trim().toUpperCase().replace("-", "_").replace(" ", "_"));
+        } catch (IllegalArgumentException e) {
+            return IdeaCategory.CONTENT;
         }
     }
 

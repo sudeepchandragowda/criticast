@@ -11,6 +11,10 @@ public class CreateIdeaDto {
     @Size(max = 200)
     private String title;
 
+    @NotBlank(message = "Category required")
+    @Size(max = 50)
+    private String category;
+
     @NotBlank(message = "Description required")
     private String description;
 

@@ -11,6 +11,7 @@ public class IdeaResponseDto {
     private Long id;
     private String title;
     private String description;
+    private String category;
     private String genre;
     private String status;
     private Long creatorId;

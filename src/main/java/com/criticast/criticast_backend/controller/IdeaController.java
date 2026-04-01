@@ -10,6 +10,7 @@ import com.criticast.criticast_backend.dto.ReviewSummaryDto;
 import com.criticast.criticast_backend.dto.UpdateIdeaDto;
 import com.criticast.criticast_backend.entity.Idea;
 import com.criticast.criticast_backend.entity.Review;
+import com.criticast.criticast_backend.entity.enums.IdeaCategory;
 import com.criticast.criticast_backend.entity.enums.IdeaGenre;
 import com.criticast.criticast_backend.service.AiRecommendationService;
 import com.criticast.criticast_backend.service.IdeaService;
@@ -47,7 +48,7 @@ public class IdeaController {
             @Valid @RequestBody CreateIdeaDto dto,
             Authentication auth
     ) {
-        Idea idea = ideaService.createIdea(dto.getTitle(), dto.getDescription(), dto.getGenre(), dto.getScriptUrl(), dto.getVideoUrl(), auth.getName());
+        Idea idea = ideaService.createIdea(dto.getTitle(), dto.getDescription(), dto.getCategory(), dto.getGenre(), dto.getScriptUrl(), dto.getVideoUrl(), auth.getName());
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(idea));
     }
 
@@ -101,13 +102,18 @@ public class IdeaController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(required = false) String search,
-            @RequestParam(required = false) String genre
+            @RequestParam(required = false) String genre,
+            @RequestParam(required = false) String category
     ) {
         IdeaGenre genreEnum = null;
         if (genre != null && !genre.isBlank()) {
             try { genreEnum = IdeaGenre.valueOf(genre.trim().toUpperCase()); } catch (IllegalArgumentException ignored) {}
         }
-        return ResponseEntity.ok(ideaService.browseIdeas(search, genreEnum, page, size).map(this::toDto));
+        IdeaCategory categoryEnum = null;
+        if (category != null && !category.isBlank()) {
+            try { categoryEnum = IdeaCategory.valueOf(category.trim().toUpperCase()); } catch (IllegalArgumentException ignored) {}
+        }
+        return ResponseEntity.ok(ideaService.browseIdeas(search, genreEnum, categoryEnum, page, size).map(this::toDto));
     }
 
     @GetMapping("/{ideaId}")
@@ -179,6 +185,7 @@ public class IdeaController {
                 idea.getId(),
                 idea.getTitle(),
                 idea.getDescription(),
+                idea.getCategory().name(),
                 idea.getGenre().name(),
                 idea.getStatus().name(),
                 idea.getCreator().getId(),

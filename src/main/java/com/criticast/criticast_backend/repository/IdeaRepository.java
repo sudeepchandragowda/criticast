@@ -1,6 +1,7 @@
 package com.criticast.criticast_backend.repository;
 
 import com.criticast.criticast_backend.entity.Idea;
+import com.criticast.criticast_backend.entity.enums.IdeaCategory;
 import com.criticast.criticast_backend.entity.enums.IdeaGenre;
 import com.criticast.criticast_backend.entity.enums.IdeaStatus;
 import org.springframework.data.domain.Page;
@@ -87,6 +88,19 @@ public interface IdeaRepository extends JpaRepository<Idea, Long> {
             @Param("status") IdeaStatus status,
             @Param("genres") List<IdeaGenre> genres,
             @Param("userId") Long userId,
+            Pageable pageable
+    );
+
+    @EntityGraph(attributePaths = "creator")
+    @Query("""
+            SELECT i FROM Idea i
+            WHERE i.status IN :statuses
+            AND i.category = :category
+            ORDER BY i.avgRating DESC, i.totalReviews DESC, i.createdAt DESC
+            """)
+    Page<Idea> findByStatusesAndCategory(
+            @Param("statuses") List<IdeaStatus> statuses,
+            @Param("category") IdeaCategory category,
             Pageable pageable
     );
 
