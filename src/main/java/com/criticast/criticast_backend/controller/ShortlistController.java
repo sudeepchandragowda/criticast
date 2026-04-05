@@ -77,7 +77,7 @@ public class ShortlistController {
                 idea.getTotalReviews(),
                 idea.getAvgRating(),
                 idea.getScriptUrl(),
-                idea.getVideoUrl()
+                idea.getVideoUrl(), false
         );
     }
 }

@@ -22,4 +22,5 @@ public class IdeaResponseDto {
     private double avgRating;
     private String scriptUrl;
     private String videoUrl;
+    private boolean truncated;
 }

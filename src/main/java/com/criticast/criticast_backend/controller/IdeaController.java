@@ -117,8 +117,13 @@ public class IdeaController {
     }
 
     @GetMapping("/{ideaId}")
-    public ResponseEntity<IdeaResponseDto> getIdeaById(@PathVariable Long ideaId) {
-        return ResponseEntity.ok(toDto(ideaService.getIdeaById(ideaId)));
+    public ResponseEntity<IdeaResponseDto> getIdeaById(
+            @PathVariable Long ideaId,
+            Authentication auth
+    ) {
+        Idea idea = ideaService.getIdeaById(ideaId);
+        boolean authenticated = auth != null && auth.isAuthenticated();
+        return ResponseEntity.ok(authenticated ? toDto(idea) : toDtoGuest(idea));
     }
 
     @GetMapping("/genre/{genre}")
@@ -180,22 +185,30 @@ public class IdeaController {
         return ResponseEntity.noContent().build();
     }
 
+    private static final int PREVIEW_CHARS = 300;
+
     private IdeaResponseDto toDto(Idea idea) {
         return new IdeaResponseDto(
-                idea.getId(),
-                idea.getTitle(),
-                idea.getDescription(),
-                idea.getCategory().name(),
-                idea.getGenre().name(),
-                idea.getStatus().name(),
-                idea.getCreator().getId(),
-                idea.getCreator().getName(),
-                idea.getCreatedAt(),
-                idea.getUpdatedAt(),
-                idea.getTotalReviews(),
-                idea.getAvgRating(),
-                idea.getScriptUrl(),
-                idea.getVideoUrl()
+                idea.getId(), idea.getTitle(), idea.getDescription(),
+                idea.getCategory().name(), idea.getGenre().name(), idea.getStatus().name(),
+                idea.getCreator().getId(), idea.getCreator().getName(),
+                idea.getCreatedAt(), idea.getUpdatedAt(),
+                idea.getTotalReviews(), idea.getAvgRating(),
+                idea.getScriptUrl(), idea.getVideoUrl(), false
+        );
+    }
+
+    private IdeaResponseDto toDtoGuest(Idea idea) {
+        String plain = idea.getDescription().replaceAll("<[^>]*>", "");
+        boolean truncated = plain.length() > PREVIEW_CHARS;
+        String preview = truncated ? plain.substring(0, PREVIEW_CHARS) + "…" : plain;
+        return new IdeaResponseDto(
+                idea.getId(), idea.getTitle(), preview,
+                idea.getCategory().name(), idea.getGenre().name(), idea.getStatus().name(),
+                idea.getCreator().getId(), idea.getCreator().getName(),
+                idea.getCreatedAt(), idea.getUpdatedAt(),
+                idea.getTotalReviews(), idea.getAvgRating(),
+                null, null, truncated
         );
     }
 
