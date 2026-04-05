@@ -4,6 +4,7 @@ import com.criticast.criticast_backend.entity.Idea;
 import com.criticast.criticast_backend.entity.Review;
 import com.criticast.criticast_backend.entity.User;
 import com.criticast.criticast_backend.entity.enums.IdeaStatus;
+import com.criticast.criticast_backend.entity.enums.NotificationType;
 import com.criticast.criticast_backend.dto.ReviewSummaryDto;
 import com.criticast.criticast_backend.exception.BadRequestException;
 import com.criticast.criticast_backend.exception.NotFoundException;
@@ -22,13 +23,16 @@ public class ReviewService {
     private final ReviewRepository reviewRepository;
     private final IdeaRepository ideaRepository;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
     public ReviewService(ReviewRepository reviewRepository,
                          IdeaRepository ideaRepository,
-                         UserRepository userRepository) {
+                         UserRepository userRepository,
+                         NotificationService notificationService) {
         this.reviewRepository = reviewRepository;
         this.ideaRepository = ideaRepository;
         this.userRepository = userRepository;
+        this.notificationService = notificationService;
     }
 
     @Transactional
@@ -120,7 +124,16 @@ public class ReviewService {
         idea.setTotalReviews(newTotal);
         idea.setAvgRating(Math.round(newAvg * 100.0) / 100.0);
 
-        return reviewRepository.save(review);
+        Review saved = reviewRepository.save(review);
+
+        notificationService.create(
+                idea.getCreator(),
+                NotificationType.REVIEWED,
+                reviewer.getName() + " left a " + rating + "-star review on \"" + idea.getTitle() + "\".",
+                idea.getId()
+        );
+
+        return saved;
     }
 
     private Pageable pageable(int page, int size) {

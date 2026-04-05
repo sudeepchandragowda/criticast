@@ -4,6 +4,7 @@ import com.criticast.criticast_backend.entity.Idea;
 import com.criticast.criticast_backend.entity.Shortlist;
 import com.criticast.criticast_backend.entity.User;
 import com.criticast.criticast_backend.entity.enums.IdeaStatus;
+import com.criticast.criticast_backend.entity.enums.NotificationType;
 import com.criticast.criticast_backend.entity.enums.UserRole;
 import com.criticast.criticast_backend.exception.BadRequestException;
 import com.criticast.criticast_backend.exception.NotFoundException;
@@ -22,15 +23,18 @@ public class ShortlistService {
     private final IdeaRepository ideaRepository;
     private final UserRepository userRepository;
     private final EmailService emailService;
+    private final NotificationService notificationService;
 
     public ShortlistService(ShortlistRepository shortlistRepository,
                             IdeaRepository ideaRepository,
                             UserRepository userRepository,
-                            EmailService emailService) {
+                            EmailService emailService,
+                            NotificationService notificationService) {
         this.shortlistRepository = shortlistRepository;
         this.ideaRepository = ideaRepository;
         this.userRepository = userRepository;
         this.emailService = emailService;
+        this.notificationService = notificationService;
     }
 
     @Transactional
@@ -57,6 +61,13 @@ public class ShortlistService {
                 idea.getCreator().getEmail(),
                 idea.getCreator().getName(),
                 idea.getTitle(),
+                idea.getId()
+        );
+
+        notificationService.create(
+                idea.getCreator(),
+                NotificationType.SHORTLISTED,
+                "Your idea \"" + idea.getTitle() + "\" was shortlisted by a producer.",
                 idea.getId()
         );
     }
