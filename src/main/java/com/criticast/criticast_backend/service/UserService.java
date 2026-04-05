@@ -45,9 +45,12 @@ public class UserService {
         User user = getByEmail(email);
         UserRole newRole = parseRole(newRoleStr);
 
-        // Self-service: VIEWER <-> CREATOR <-> PRODUCER. ADMIN is assigned by admins only.
+        // Self-service: VIEWER <-> CREATOR only. PRODUCER and ADMIN are admin-assigned only.
         if (newRole == UserRole.ADMIN) {
             throw new BadRequestException("Cannot self-assign ADMIN role");
+        }
+        if (newRole == UserRole.PRODUCER) {
+            throw new BadRequestException("Producer role is invite-only and must be assigned by an admin");
         }
 
         user.setRole(newRole);
