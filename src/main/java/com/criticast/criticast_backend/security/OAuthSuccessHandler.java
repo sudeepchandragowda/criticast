@@ -89,26 +89,54 @@ public class OAuthSuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
 
     private String extractEmail(OAuth2User user, String provider) {
         return switch (provider) {
-            case "google" -> user.getAttribute("email");
-            case "github" -> user.getAttribute("email");
+            case "google"   -> user.getAttribute("email");
+            case "github"   -> user.getAttribute("email");
+            case "facebook" -> user.getAttribute("email");
+            case "twitter"  -> {
+                // Twitter basic API does not expose email — use a synthetic placeholder
+                // so the account can be created. Users can add a real email in Settings.
+                String id = extractProviderId(user, "twitter");
+                yield id != null ? "twitter_" + id + "@x-auth.criticast" : null;
+            }
             default -> null;
         };
     }
 
     private String extractName(OAuth2User user, String provider) {
         return switch (provider) {
-            case "google" -> user.getAttribute("name");
-            case "github" -> {
+            case "google"   -> user.getAttribute("name");
+            case "facebook" -> user.getAttribute("name");
+            case "github"   -> {
                 String name = user.getAttribute("name");
                 yield name != null ? name : user.getAttribute("login");
+            }
+            case "twitter"  -> {
+                java.util.Map<String, Object> data = user.getAttribute("data");
+                if (data == null) yield null;
+                String name = (String) data.get("name");
+                yield name != null ? name : (String) data.get("username");
             }
             default -> null;
         };
     }
 
     private String extractProviderId(OAuth2User user, String provider) {
-        Object id = user.getAttribute("sub"); // Google uses "sub"
-        if (id == null) id = user.getAttribute("id"); // GitHub uses "id"
-        return id != null ? id.toString() : null;
+        return switch (provider) {
+            case "google"   -> {
+                Object sub = user.getAttribute("sub");
+                yield sub != null ? sub.toString() : null;
+            }
+            case "github", "facebook" -> {
+                Object id = user.getAttribute("id");
+                yield id != null ? id.toString() : null;
+            }
+            case "twitter"  -> {
+                java.util.Map<String, Object> data = user.getAttribute("data");
+                if (data == null) yield null;
+                Object id = data.get("id");
+                yield id != null ? id.toString() : null;
+            }
+            default -> null;
+        };
     }
 }
