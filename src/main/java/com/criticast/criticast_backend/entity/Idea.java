@@ -61,6 +61,9 @@ public class Idea {
     @Column(nullable = false)
     private double avgRating = 0.0;
 
+    @Column(nullable = false)
+    private int viewCount = 0;
+
     // ✅ Automatically set timestamps
     @PrePersist
     protected void onCreate() {

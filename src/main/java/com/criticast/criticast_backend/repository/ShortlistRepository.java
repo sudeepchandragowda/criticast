@@ -12,6 +12,8 @@ public interface ShortlistRepository extends JpaRepository<Shortlist, Long> {
 
     boolean existsByProducerIdAndIdeaId(Long producerId, Long ideaId);
 
+    int countByIdeaId(Long ideaId);
+
     Optional<Shortlist> findByProducerIdAndIdeaId(Long producerId, Long ideaId);
 
     @Query("SELECT s FROM Shortlist s JOIN FETCH s.idea i JOIN FETCH i.creator WHERE s.producer.id = :producerId ORDER BY s.createdAt DESC")

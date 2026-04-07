@@ -12,6 +12,7 @@ import com.criticast.criticast_backend.entity.Idea;
 import com.criticast.criticast_backend.entity.Review;
 import com.criticast.criticast_backend.entity.enums.IdeaCategory;
 import com.criticast.criticast_backend.entity.enums.IdeaGenre;
+import com.criticast.criticast_backend.repository.ShortlistRepository;
 import com.criticast.criticast_backend.service.AiRecommendationService;
 import com.criticast.criticast_backend.service.IdeaService;
 import com.criticast.criticast_backend.service.ReviewService;
@@ -32,13 +33,16 @@ public class IdeaController {
     private final IdeaService ideaService;
     private final ReviewService reviewService;
     private final AiRecommendationService aiRecommendationService;
+    private final ShortlistRepository shortlistRepository;
 
     public IdeaController(IdeaService ideaService,
                           ReviewService reviewService,
-                          AiRecommendationService aiRecommendationService) {
+                          AiRecommendationService aiRecommendationService,
+                          ShortlistRepository shortlistRepository) {
         this.ideaService = ideaService;
         this.reviewService = reviewService;
         this.aiRecommendationService = aiRecommendationService;
+        this.shortlistRepository = shortlistRepository;
     }
 
     // Only CREATORs, PRODUCERs, and ADMINs can post ideas
@@ -91,7 +95,7 @@ public class IdeaController {
             @RequestParam(defaultValue = "20") int size,
             Authentication auth
     ) {
-        return ResponseEntity.ok(ideaService.getMyIdeas(auth.getName(), page, size).map(this::toDto));
+        return ResponseEntity.ok(ideaService.getMyIdeas(auth.getName(), page, size).map(this::toDtoWithAnalytics));
     }
 
     // Browse endpoints — public (no auth required)
@@ -194,7 +198,22 @@ public class IdeaController {
                 idea.getCreator().getId(), idea.getCreator().getName(),
                 idea.getCreatedAt(), idea.getUpdatedAt(),
                 idea.getTotalReviews(), idea.getAvgRating(),
-                idea.getScriptUrl(), idea.getVideoUrl(), false
+                idea.getScriptUrl(), idea.getVideoUrl(), false,
+                idea.getViewCount(), 0
+        );
+    }
+
+    // Used for the creator's own dashboard — includes shortlist count per idea
+    private IdeaResponseDto toDtoWithAnalytics(Idea idea) {
+        int shortlistCount = shortlistRepository.countByIdeaId(idea.getId());
+        return new IdeaResponseDto(
+                idea.getId(), idea.getTitle(), idea.getDescription(),
+                idea.getCategory().name(), idea.getGenre().name(), idea.getStatus().name(),
+                idea.getCreator().getId(), idea.getCreator().getName(),
+                idea.getCreatedAt(), idea.getUpdatedAt(),
+                idea.getTotalReviews(), idea.getAvgRating(),
+                idea.getScriptUrl(), idea.getVideoUrl(), false,
+                idea.getViewCount(), shortlistCount
         );
     }
 
@@ -208,7 +227,8 @@ public class IdeaController {
                 idea.getCreator().getId(), idea.getCreator().getName(),
                 idea.getCreatedAt(), idea.getUpdatedAt(),
                 idea.getTotalReviews(), idea.getAvgRating(),
-                null, null, truncated
+                null, null, truncated,
+                idea.getViewCount(), 0
         );
     }
 

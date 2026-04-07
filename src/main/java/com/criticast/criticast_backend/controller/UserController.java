@@ -99,7 +99,8 @@ public class UserController {
                 idea.getCategory().name(), idea.getGenre().name(), idea.getStatus().name(),
                 idea.getCreator().getId(), idea.getCreator().getName(),
                 idea.getCreatedAt(), idea.getUpdatedAt(), idea.getTotalReviews(), idea.getAvgRating(),
-                idea.getScriptUrl(), idea.getVideoUrl(), false
+                idea.getScriptUrl(), idea.getVideoUrl(), false,
+                idea.getViewCount(), 0
         );
     }
 }

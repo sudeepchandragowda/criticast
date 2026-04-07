@@ -1,0 +1,279 @@
+# CritiCast — Project Progress Tracker
+
+> Update this file every time a feature is added, changed, or planned.
+> When a new session starts, just say "read PROGRESS.md" to get full context instantly.
+
+---
+
+## DEPLOYMENT
+
+| Item | Value |
+|---|---|
+| Backend URL | https://criticast-backend-pkm8.onrender.com (Render free tier, cold start ~30s) |
+| Frontend URL | https://www.criticast.com (Vercel) |
+| Backend local | ~/Desktop/criticast-backend |
+| Frontend local | ~/Developer/criticast-frontend |
+| Backend repo | https://github.com/sudeepchandragowda/criticast |
+| Frontend repo | https://github.com/sudeepchandragowda/criticast-frontend |
+
+---
+
+## TECH STACK
+
+**Backend:** Spring Boot 4.0.1 · Java 23 · PostgreSQL 16 · Spring Security 7 (JWT stateless + OAuth2) · Spring Data JPA / Hibernate 7 · JJWT 0.12.6 · SpringDoc OpenAPI 2.6.0 · RestClient (Anthropic API) · Bucket4j 8.10.1 (rate limiting) · Testcontainers 1.20.4 · Resend (email) · Flyway 10
+
+**Frontend:** Next.js 16.2.1 · React 19 · TypeScript · Tailwind CSS v4 · Axios · Tiptap (rich text editor) · shadcn/ui · App Router (NOT Pages Router)
+
+---
+
+## DATABASE — Flyway Migrations (12 total)
+
+| Migration | What it does |
+|---|---|
+| V1 | Init schema: users, ideas, reviews, ai_insights, refresh_tokens |
+| V2 | Refresh tokens cascade delete |
+| V3 | Cascade + indexes |
+| V4 | shortlisted_status + script_url on ideas |
+| V5 | Fix status constraint |
+| V6 | email_verified + verification_token on users |
+| V7 | review.updated_at |
+| V8 | OAuth support: auth_provider + provider_id on users |
+| V9 | video_url on ideas |
+| V10 | Revert SHORTLISTED status → only DRAFT/PUBLISHED; create shortlists table (producer_id, idea_id) |
+| V11 | Add category column to ideas |
+| V12 | Add notifications table |
+
+---
+
+## ENTITIES & ENUMS
+
+**Entities:** User · Idea · Review · AiInsight · RefreshToken · Shortlist · Notification
+
+**UserRole:** CREATOR · VIEWER · PRODUCER · ADMIN
+
+**IdeaStatus:** DRAFT · PUBLISHED *(SHORTLISTED was removed in V10)*
+
+**IdeaCategory:** CONTENT · BUSINESS · PRODUCT · CREATIVE
+
+**IdeaGenre:** DRAMA · THRILLER · COMEDY · ACTION · ROMANCE · HORROR · SCI_FI · FANTASY · MYSTERY · CRIME · ADVENTURE · OTHER
+
+**NotificationType:** SHORTLISTED · REVIEWED
+
+---
+
+## BACKEND — All API Endpoints
+
+### Auth `/api/auth`
+- `POST /register` — email+password signup, sends verification email
+- `POST /login` — returns JWT (120-min) + refresh token (7-day)
+- `POST /refresh` — rotate refresh token, get new JWT
+- `POST /logout` — revoke refresh token
+- `GET /verify-email?token=` — verify email from link
+- `POST /resend-verification` — resend verification email (authenticated)
+
+**Security:** BCrypt passwords · JWT stateless · single-session refresh token rotation · RateLimitFilter 20 req/min per IP on `/api/auth/**`
+
+### Users `/api/users`
+- `GET /me` — own profile
+- `PATCH /me` — update name
+- `PATCH /me/role` — self-upgrade role (VIEWER → CREATOR or PRODUCER, cannot self-assign ADMIN; Producer cannot be self-assigned from signup either)
+- `GET /{id}/ideas` — public, paginated list of creator's published ideas
+- `GET /` — ADMIN only: list all users
+- `GET /{id}` — ADMIN only: get user by ID
+- `PATCH /{id}/role` — ADMIN only: assign any role including ADMIN
+
+### Ideas `/api/ideas`
+- `POST /` — create DRAFT (CREATOR · PRODUCER · ADMIN)
+- `PUT /{id}` — update idea (owner or ADMIN, works on published too)
+- `DELETE /{id}` — delete DRAFT (owner or ADMIN)
+- `PATCH /{id}/publish` — DRAFT → PUBLISHED (owner or ADMIN)
+- `GET /my` — own ideas including drafts (authenticated)
+- `GET /` — browse published: params: search · genre · category · page · size (public)
+- `GET /{id}` — single idea; unauthenticated users get description truncated at 300 chars
+- `GET /genre/{genre}` — filter by genre (public)
+- `GET /top` — by avgRating DESC (public)
+- `GET /recommendations` — AI-personalized recommendations based on review history (authenticated)
+- `GET /{id}/reviews/summary` — rating breakdown (public)
+- `POST /{id}/reviews` — upsert review, no self-review, recalculates avgRating (authenticated)
+- `GET /{id}/reviews` — paginated reviews (public)
+- `DELETE /{id}/reviews/{reviewId}` — delete own review (authenticated)
+
+### Shortlists `/api/shortlists` — PRODUCER · ADMIN only
+- `POST /{ideaId}` — add idea to private shortlist + notify creator (email + in-app)
+- `DELETE /{ideaId}` — remove from shortlist
+- `GET /{ideaId}/status` — boolean: is this idea shortlisted by me?
+- `GET /` — my full shortlist
+
+### AI `/api/ideas/{id}/insights` and `/api/ai`
+- `POST /api/ideas/{id}/insights` — generate: summary · sentiment JSON · keyThemes JSON · producerRecommendation (Claude claude-sonnet-4-6)
+- `GET /api/ideas/{id}/insights` — cached; `isStale=true` if new reviews since last generation
+- `POST /api/ai/assist` — AI writing assistant: polish HTML pitch text (no auth required)
+
+### Notifications `/api/notifications`
+- `GET /` — list all notifications for current user (authenticated)
+- `GET /unread-count` — count of unread notifications
+- `POST /read-all` — mark all as read
+
+---
+
+## BACKEND — Key Files
+
+| File | Purpose |
+|---|---|
+| `security/OAuthSuccessHandler.java` | Handles OAuth login → creates/finds user → issues JWT → redirects to frontend with token + isNewUser flag |
+| `security/SecurityConfig.java` | Spring Security config: public vs protected routes, OAuth2 setup |
+| `security/RateLimitFilter.java` | 20 req/min per IP on /api/auth/** |
+| `service/EmailService.java` | Resend integration: verification email + shortlist notification. Fails silently if RESEND_API_KEY not set |
+| `service/NotificationService.java` | Creates in-app notifications on shortlist and review events |
+| `service/AiInsightService.java` | Calls Claude API to generate insights; caches result; stale detection |
+| `service/AiRecommendationService.java` | AI-personalized idea recommendations |
+| `service/AiWritingAssistantService.java` | AI polish endpoint for Tiptap editor |
+| `config/FlywayConfig.java` | Explicit Flyway config (auto-config disabled) |
+
+---
+
+## FRONTEND — All Pages
+
+| Route | Page | What it does |
+|---|---|---|
+| `/` | Home | Marketing landing: hero + explore CTA. Auth-aware. No scroll. |
+| `/login` | Login | Email/password + Google + GitHub + Facebook + X (Twitter) OAuth buttons |
+| `/register` | Register | Signup with role selection (VIEWER or CREATOR only — Producer excluded from self-signup) |
+| `/auth/callback` | CallbackContent | Reads token/refreshToken/userId/isNewUser from URL params → stores in localStorage → routes to /onboarding if isNewUser=true, else /feed |
+| `/onboarding` | Onboarding | Role picker for new OAuth users (VIEWER · CREATOR · PRODUCER) → calls PATCH /api/users/me/role → redirects to / |
+| `/feed` | Feed | Medium-style 3-column layout: category pill filters (All/Content/Business/Product/Creative), idea cards, sidebar with top ideas. Infinite scroll load-more. |
+| `/browse` | Browse | Search bar + genre/category filters + paginated results |
+| `/ideas/[id]` | Idea detail | Full pitch: video embed · rich text description (truncated for guests with gradient gate) · reviews · AI insights · shortlist button (producers) · edit (owner) |
+| `/dashboard` | Dashboard | Creator: my ideas list + create idea form (Tiptap editor + AI polish + video URL). Producer: shortlisted ideas section. |
+| `/settings` | Settings | Update name · self-service role change · email verification status |
+| `/admin` | Admin panel | ADMIN only: user list with search + inline role dropdown to assign any role |
+| `/discover` | Discover | Browse/explore page (public) |
+| `/about` | About | Platform description, how it works, what you can pitch |
+| `/mission` | Mission | Mission/values page (still exists, footer now links to /about) |
+| `/terms` | Terms of Use | Usage rules, content ownership, AI disclaimer, liability |
+| `/privacy` | Privacy Policy | Data collection, Anthropic/Claude usage, JWT storage, user rights |
+| `/help` | Help | 10 FAQs covering all main features + contact support card |
+| `/verify-email` | Verify email | Handles email verification token from link |
+
+### Auth Flow
+- JWT stored in `localStorage` (token, refreshToken, userId)
+- Axios interceptor in `lib/api.ts` attaches `Bearer token` on every request
+- Protected pages check token on mount → redirect to `/login` if missing
+- OAuth redirect: backend → `/auth/callback?token=...&refreshToken=...&userId=...&isNewUser=true/false`
+- Post-login redirect: if user came from an idea page (truncation gate), they are sent back to that idea after login. Works for email/password and all OAuth providers via `?redirect=` param + `sessionStorage.oauthRedirect`.
+
+---
+
+## FRONTEND — Key Components
+
+| Component | Purpose |
+|---|---|
+| `components/Navbar.tsx` | Sticky · auth-aware · notification bell with unread count badge · mobile hamburger · admin link if ADMIN role |
+| `RichTextEditor` (in dashboard) | Tiptap: bold/italic/lists/blockquotes/headings + AI polish button |
+| `VideoEmbed` | YouTube/Vimeo iframe from URL |
+| `ReviewForm` | 5-star picker + textarea, create + edit mode |
+| `IdeaCard` | Title · creator · category badge (color-coded) · genre · star rating · review count |
+| `IdeaActions` | Edit button (creator/admin) · shortlist toggle (producer/admin) |
+| `BrowseContent` | Search + genre filters + load-more pagination |
+
+---
+
+## FRONTEND — All API Functions (`lib/api.ts`)
+
+`getTopIdeas` · `getIdeaById` · `getIdeasByGenre` · `login` · `register` · `getMe` · `getMyIdeas` · `createIdea` · `updateIdea` · `publishIdea` · `addShortlist` · `removeShortlist` · `checkShortlist` · `getMyShortlists` · `deleteIdea` · `browseIdeas` · `getNotifications` · `getUnreadCount` · `markAllNotificationsRead` · `adminGetAllUsers` · `adminSetRole` · `assistWriting`
+
+---
+
+## OAUTH PROVIDERS
+
+| Provider | Status | Notes |
+|---|---|---|
+| Google | ✅ Active | GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET on Render |
+| GitHub | ✅ Active | GITHUB_CLIENT_ID + GITHUB_CLIENT_SECRET on Render |
+| Facebook | ⚠️ Built, needs credentials | FACEBOOK_CLIENT_ID + FACEBOOK_CLIENT_SECRET → Render env vars. Redirect URI: https://api.criticast.com/login/oauth2/code/facebook |
+| X (Twitter) | ⚠️ Built, needs credentials | TWITTER_CLIENT_ID + TWITTER_CLIENT_SECRET → Render env vars. Note: Twitter does not return email; synthetic placeholder used. Redirect URI: https://api.criticast.com/login/oauth2/code/twitter |
+
+---
+
+## EMAIL (Resend)
+
+- From: noreply@criticast.com
+- **Verification email** — sent on register, 24h token link → `https://criticast.com/verify-email?token=`
+- **Shortlist notification** — sent to creator when a producer shortlists their idea, links to idea page
+- Fails silently if `RESEND_API_KEY` not set
+
+---
+
+## IN-APP NOTIFICATIONS
+
+- Bell icon in Navbar with unread count badge
+- Shows all notifications in dropdown; clicking bell marks all as read
+- Triggered on: idea shortlisted (SHORTLISTED type) · idea reviewed (REVIEWED type)
+- Backend: NotificationController + NotificationService + Notification entity
+
+---
+
+## INTEGRATION TESTS (27 passing)
+
+- `AbstractIntegrationTest` — singleton Testcontainers PostgreSQL, TRUNCATE before each test
+- `AuthControllerTest` (10 tests)
+- `IdeaControllerTest` (10 tests)
+- `ReviewControllerTest` (6 tests)
+- `AppTests` (1 test)
+
+---
+
+## KNOWN ISSUES / TYPE INCONSISTENCIES
+
+- `types/index.ts` — `Idea.status` is typed as `string` with a comment mentioning SHORTLISTED. Should be `"DRAFT" | "PUBLISHED"`.
+
+---
+
+## WHAT IS NOT BUILT YET (Backlog)
+
+| Feature | Priority | Notes |
+|---|---|---|
+| ~~Onboarding — category interest picker~~ | ✅ Done | 2-step flow: step 1 = role picker, step 2 = category interest (Everything/Content/Business/Product/Creative). Category saved to localStorage, redirects to /feed?category= on finish. |
+| Creator analytics | High | Show creators: view counts, review counts, how many times shortlisted. Backend needs counters. Frontend needs a stats section on dashboard. |
+| Direct messaging | Medium | Creator gets shortlisted → can message the producer. No backend or frontend built yet. |
+| Follow creators | Medium | VIEWER/PRODUCER can follow a creator and get notified on new ideas. No backend or frontend built. |
+| Producer role via self-signup | Decided: blocked | Producer is excluded from register page intentionally. Users must upgrade via Settings after registering. |
+| Admin panel — more features | Low | Current admin panel: user list + role assignment. Could add: idea moderation, delete any idea. |
+| Video/script file upload | Low | Currently only YouTube/Vimeo URLs supported. No file upload. |
+| AI idea strength score | Low | AI-generated 1–10 score on idea cards based on reviews + sentiment. |
+| Custom producer collections | Low | Multiple shortlists/collections per producer. Currently one global shortlist per producer. |
+| Custom email inbox | Low (infra) | Set up hello@criticast.com or contact@criticast.com. Domain is on Squarespace. Plan: ImprovMX free tier (forwards to personal Gmail) → upgrade to Google Workspace later. Zoho free plan no longer available. |
+| Activate Facebook OAuth | Todo (infra) | Code is built. Need to: create app at developers.facebook.com → add Facebook Login product → set redirect URI: https://api.criticast.com/login/oauth2/code/facebook → add FACEBOOK_CLIENT_ID + FACEBOOK_CLIENT_SECRET to Render env vars. |
+| Activate X (Twitter) OAuth | Todo (infra) | Code is built. Need to: create app at developer.twitter.com → enable OAuth 2.0 → set callback URL: https://api.criticast.com/login/oauth2/code/twitter → add TWITTER_CLIENT_ID + TWITTER_CLIENT_SECRET to Render env vars. Note: Twitter does not return email; synthetic placeholder is used. |
+
+---
+
+## RECENT COMMIT HISTORY
+
+### Frontend (criticast-frontend)
+```
+57bdd5d feat: add category interest picker to onboarding flow
+b1e5600 feat: add Terms, Privacy, Help pages and fix footer Mission → About
+c9e6740 fix: redirect back to idea page after login from truncation gate
+a89074b feat: add Facebook and X (Twitter) OAuth buttons on login and register
+e531b01 fix: clean up navbar for logged-in users
+2466f59 fix: navbar wordmark size, mobile footer stacking, CTA button wrap
+49b9ad4 fix: resolve TypeScript error for optional keyThemes length check
+c2cf065 fix: fetch idea content client-side so JWT is sent to backend
+ca8c06f fix: improve truncation gate — gradient overlaps live text
+c343a31 feat: show truncation gate on idea page for unauthenticated visitors
+```
+
+### Backend (criticast-backend)
+```
+644d907 feat: add Facebook and X (Twitter) OAuth support
+99efd80 feat: truncate idea description for unauthenticated requests
+d4bb911 feat: add in-app notifications for shortlist and review events
+fcc5241 docs: overhaul README with full feature list and roadmap
+93e60e4 feat: block self-assignment of Producer role
+d09f484 fix: update IdeaResponseDto construction to include category field
+b1c3bf7 feat: add idea categories (Content, Business, Product, Creative)
+538903e fix: normalize CritiCast to Criticast in email templates and API config
+42dadfa feat: replace idea-level shortlist status with private per-producer shortlists
+911840e fix: email links directly to idea page on shortlist notification
+```

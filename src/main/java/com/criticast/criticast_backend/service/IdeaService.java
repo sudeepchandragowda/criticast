@@ -113,10 +113,12 @@ public class IdeaService {
         return ideaRepository.findByCreatorIdOrderByCreatedAtDesc(user.getId(), pageable(page, size));
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public Idea getIdeaById(Long ideaId) {
-        return ideaRepository.findWithCreatorById(ideaId)
+        Idea idea = ideaRepository.findWithCreatorById(ideaId)
                 .orElseThrow(() -> new NotFoundException("Idea not found"));
+        idea.setViewCount(idea.getViewCount() + 1);
+        return ideaRepository.save(idea);
     }
 
     @Transactional(readOnly = true)

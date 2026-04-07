@@ -23,4 +23,6 @@ public class IdeaResponseDto {
     private String scriptUrl;
     private String videoUrl;
     private boolean truncated;
+    private int viewCount;
+    private int shortlistCount;
 }
