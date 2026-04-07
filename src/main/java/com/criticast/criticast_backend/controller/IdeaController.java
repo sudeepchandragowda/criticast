@@ -125,9 +125,9 @@ public class IdeaController {
             @PathVariable Long ideaId,
             Authentication auth
     ) {
-        Idea idea = ideaService.getIdeaById(ideaId);
-        boolean authenticated = auth != null && auth.isAuthenticated();
-        return ResponseEntity.ok(authenticated ? toDto(idea) : toDtoGuest(idea));
+        String viewerEmail = (auth != null && auth.isAuthenticated()) ? auth.getName() : null;
+        Idea idea = ideaService.getIdeaById(ideaId, viewerEmail);
+        return ResponseEntity.ok(viewerEmail != null ? toDto(idea) : toDtoGuest(idea));
     }
 
     @GetMapping("/genre/{genre}")
