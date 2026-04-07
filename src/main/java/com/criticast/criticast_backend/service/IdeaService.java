@@ -114,12 +114,12 @@ public class IdeaService {
     }
 
     @Transactional
-    public Idea getIdeaById(Long ideaId, String viewerEmail) {
+    public Idea getIdeaById(Long ideaId, String viewerEmail, boolean skipView) {
         Idea idea = ideaRepository.findWithCreatorById(ideaId)
                 .orElseThrow(() -> new NotFoundException("Idea not found"));
         boolean isOwner = viewerEmail != null &&
                 idea.getCreator().getEmail().equals(viewerEmail);
-        if (!isOwner) {
+        if (!skipView && !isOwner) {
             idea.setViewCount(idea.getViewCount() + 1);
             ideaRepository.save(idea);
         }

@@ -123,10 +123,11 @@ public class IdeaController {
     @GetMapping("/{ideaId}")
     public ResponseEntity<IdeaResponseDto> getIdeaById(
             @PathVariable Long ideaId,
+            @RequestParam(defaultValue = "false") boolean skipView,
             Authentication auth
     ) {
         String viewerEmail = (auth != null && auth.isAuthenticated()) ? auth.getName() : null;
-        Idea idea = ideaService.getIdeaById(ideaId, viewerEmail);
+        Idea idea = ideaService.getIdeaById(ideaId, viewerEmail, skipView);
         return ResponseEntity.ok(viewerEmail != null ? toDto(idea) : toDtoGuest(idea));
     }
 
