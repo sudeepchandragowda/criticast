@@ -44,12 +44,13 @@
 | V11 | Add category column to ideas |
 | V12 | Add notifications table |
 | V13 | Add view_count column to ideas (default 0) |
+| V14 | Add conversations + messages tables (direct messaging) |
 
 ---
 
 ## ENTITIES & ENUMS
 
-**Entities:** User · Idea · Review · AiInsight · RefreshToken · Shortlist · Notification
+**Entities:** User · Idea · Review · AiInsight · RefreshToken · Shortlist · Notification · Conversation · Message
 
 **UserRole:** CREATOR · VIEWER · PRODUCER · ADMIN
 
@@ -110,6 +111,13 @@
 - `POST /api/ideas/{id}/insights` — generate: summary · sentiment JSON · keyThemes JSON · producerRecommendation (Claude claude-sonnet-4-6)
 - `GET /api/ideas/{id}/insights` — cached; `isStale=true` if new reviews since last generation
 - `POST /api/ai/assist` — AI writing assistant: polish HTML pitch text (no auth required)
+
+### Messages `/api/messages`
+- `POST /conversations?ideaId=&producerId=` — start or get existing conversation (producer must have shortlisted the idea; caller must be producer or creator of idea)
+- `GET /conversations` — list all my conversations with last message preview + unread count
+- `POST /conversations/{id}/messages` — send a message (must be a participant)
+- `GET /conversations/{id}/messages` — get thread, marks incoming messages as read
+- `GET /unread-count` — total unread message count across all conversations
 
 ### Notifications `/api/notifications`
 - `GET /` — list all notifications for current user (authenticated)
@@ -237,7 +245,7 @@
 |---|---|---|
 | ~~Onboarding — category interest picker~~ | ✅ Done | 2-step flow: step 1 = role picker, step 2 = category interest (Everything/Content/Business/Product/Creative). Category saved to localStorage, redirects to /feed?category= on finish. |
 | ~~Creator analytics~~ | ✅ Done | view_count on Idea entity (incremented on each getIdeaById). IdeaResponseDto includes viewCount + shortlistCount. Dashboard shows summary stats bar (total views/reviews/shortlists) + per-idea counts inline. |
-| Direct messaging | Medium | Creator gets shortlisted → can message the producer. No backend or frontend built yet. |
+| ~~Direct messaging~~ | ✅ Backend done | Conversation + Message entities, V14 migration, MessageService, MessageController. 5 endpoints. Frontend not yet built. |
 | Follow creators | Medium | VIEWER/PRODUCER can follow a creator and get notified on new ideas. No backend or frontend built. |
 | Producer role via self-signup | Decided: blocked | Producer is excluded from register page intentionally. Users must upgrade via Settings after registering. |
 | Admin panel — more features | Low | Current admin panel: user list + role assignment. Could add: idea moderation, delete any idea. |
@@ -269,6 +277,7 @@ c343a31 feat: show truncation gate on idea page for unauthenticated visitors
 
 ### Backend (criticast-backend)
 ```
+(latest) feat: add direct messaging backend (conversations + messages)
 b1f1967 fix: block self-shortlisting own idea for admin and producer roles
 243ed6a fix: show analytics on dashboard for all roles with published ideas
 c3fa97d fix: skip view count increment for metadata fetch (skipView param)
