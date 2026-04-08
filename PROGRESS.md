@@ -272,6 +272,7 @@
 
 ### Frontend (criticast-frontend)
 ```
+e8b55e7 feat: show followingCount on profile, add FOLLOWED notification type
 3682e10 feat: add user profiles, social links, and follow system (frontend)
 1a8cc27 fix: correct timeAgo timestamps by appending Z for UTC parsing
 57bd9b2 feat: add 3-second polling for live messages in conversation thread
@@ -291,6 +292,7 @@ c343a31 feat: show truncation gate on idea page for unauthenticated visitors
 
 ### Backend (criticast-backend)
 ```
+df1e0b5 feat: add followingCount to profile and FOLLOWED notification
 6cdffb8 feat: add user profiles, social links, and follow system
 409c44c feat: add direct messaging backend (conversations + messages)
 b1f1967 fix: block self-shortlisting own idea for admin and producer roles
