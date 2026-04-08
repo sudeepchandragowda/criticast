@@ -155,6 +155,8 @@
 | `/browse` | Browse | Search bar + genre/category filters + paginated results |
 | `/ideas/[id]` | Idea detail | Full pitch: video embed · rich text description (truncated for guests with gradient gate) · reviews · AI insights · shortlist button (producers) · edit (owner) |
 | `/dashboard` | Dashboard | Creator: my ideas list + create idea form (Tiptap editor + AI polish + video URL). Producer: shortlisted ideas section. |
+| `/messages` | Messages | List of conversations with other-party name, idea title, last message, unread badge |
+| `/messages/[id]` | Conversation | Chat thread: bubbles (mine right, theirs left), auto-scroll, send form |
 | `/settings` | Settings | Update name · self-service role change · email verification status |
 | `/admin` | Admin panel | ADMIN only: user list with search + inline role dropdown to assign any role |
 | `/discover` | Discover | Browse/explore page (public) |
@@ -245,7 +247,7 @@
 |---|---|---|
 | ~~Onboarding — category interest picker~~ | ✅ Done | 2-step flow: step 1 = role picker, step 2 = category interest (Everything/Content/Business/Product/Creative). Category saved to localStorage, redirects to /feed?category= on finish. |
 | ~~Creator analytics~~ | ✅ Done | view_count on Idea entity (incremented on each getIdeaById). IdeaResponseDto includes viewCount + shortlistCount. Dashboard shows summary stats bar (total views/reviews/shortlists) + per-idea counts inline. |
-| ~~Direct messaging~~ | ✅ Backend done | Conversation + Message entities, V14 migration, MessageService, MessageController. 5 endpoints. Frontend not yet built. |
+| ~~Direct messaging~~ | ✅ Done | Conversation + Message entities, V14 migration, 5 backend endpoints. Frontend: /messages list + /messages/[id] thread, chat icon in navbar with unread badge, Message button on shortlisted ideas in dashboard. |
 | Follow creators | Medium | VIEWER/PRODUCER can follow a creator and get notified on new ideas. No backend or frontend built. |
 | Producer role via self-signup | Decided: blocked | Producer is excluded from register page intentionally. Users must upgrade via Settings after registering. |
 | Admin panel — more features | Low | Current admin panel: user list + role assignment. Could add: idea moderation, delete any idea. |
@@ -262,6 +264,7 @@
 
 ### Frontend (criticast-frontend)
 ```
+cb0cd6c feat: add direct messaging frontend (conversations + thread view)
 7c455b6 feat: show creator analytics on dashboard
 57bdd5d feat: add category interest picker to onboarding flow
 b1e5600 feat: add Terms, Privacy, Help pages and fix footer Mission → About
