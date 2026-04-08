@@ -277,7 +277,7 @@ c343a31 feat: show truncation gate on idea page for unauthenticated visitors
 
 ### Backend (criticast-backend)
 ```
-(latest) feat: add direct messaging backend (conversations + messages)
+409c44c feat: add direct messaging backend (conversations + messages)
 b1f1967 fix: block self-shortlisting own idea for admin and producer roles
 243ed6a fix: show analytics on dashboard for all roles with published ideas
 c3fa97d fix: skip view count increment for metadata fetch (skipView param)
