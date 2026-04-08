@@ -61,7 +61,7 @@
 
 **IdeaGenre:** DRAMA · THRILLER · COMEDY · ACTION · ROMANCE · HORROR · SCI_FI · FANTASY · MYSTERY · CRIME · ADVENTURE · OTHER
 
-**NotificationType:** SHORTLISTED · REVIEWED
+**NotificationType:** SHORTLISTED · REVIEWED · NEW_IDEA · FOLLOWED
 
 ---
 
@@ -187,7 +187,9 @@
 
 | Component | Purpose |
 |---|---|
-| `components/Navbar.tsx` | Sticky · auth-aware · notification bell with unread count badge · mobile hamburger · admin link if ADMIN role |
+| `components/Navbar.tsx` | Sticky · auth-aware · notification bell with unread count badge · messages icon with unread badge · mobile hamburger · sidebar toggle button (≡) next to wordmark (desktop, logged-in only) |
+| `components/AppSidebar.tsx` | Fixed sidebar (doesn't scroll with page) · collapse/expand via navbar toggle · state persisted in localStorage · nav items: Home, My ideas, Browse, Shortlist (producer), Profile, Settings · user avatar + name at bottom · category filter on /feed when expanded |
+| `app/(app)/layout.tsx` | Client component · listens to sidebar-toggle event · shifts content left margin (pl-60 expanded / pl-20 collapsed) |
 | `RichTextEditor` (in dashboard) | Tiptap: bold/italic/lists/blockquotes/headings + AI polish button |
 | `VideoEmbed` | YouTube/Vimeo iframe from URL |
 | `ReviewForm` | 5-star picker + textarea, create + edit mode |
@@ -227,7 +229,7 @@
 
 - Bell icon in Navbar with unread count badge
 - Shows all notifications in dropdown; clicking bell marks all as read
-- Triggered on: idea shortlisted (SHORTLISTED type) · idea reviewed (REVIEWED type)
+- Triggered on: idea shortlisted (SHORTLISTED) · idea reviewed (REVIEWED) · creator followed (FOLLOWED) · creator publishes idea and notifies followers (NEW_IDEA)
 - Backend: NotificationController + NotificationService + Notification entity
 
 ---
@@ -272,6 +274,11 @@
 
 ### Frontend (criticast-frontend)
 ```
+e796f6e fix: use clean cog icon for settings in sidebar
+2bace47 feat: add avatar header to settings page
+6ffec4a fix: responsive landing page — scale heading for mobile, fix footer overlap
+55efc5a feat: fixed sidebar with navbar toggle (Medium-style)
+fe257ea feat: add collapsible sidebar with Profile link
 e8b55e7 feat: show followingCount on profile, add FOLLOWED notification type
 3682e10 feat: add user profiles, social links, and follow system (frontend)
 1a8cc27 fix: correct timeAgo timestamps by appending Z for UTC parsing
