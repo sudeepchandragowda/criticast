@@ -2,6 +2,7 @@
 
 > Update this file every time a feature is added, changed, or planned.
 > When a new session starts, just say "read PROGRESS.md" to get full context instantly.
+> After every change: update PROGRESS.md → commit → push to main. Do NOT ask for permission to push. Just do it.
 
 ---
 
@@ -268,7 +269,7 @@ c343a31 feat: show truncation gate on idea page for unauthenticated visitors
 
 ### Backend (criticast-backend)
 ```
-(latest) fix: block self-shortlisting own idea (admin/producer guard)
+b1f1967 fix: block self-shortlisting own idea for admin and producer roles
 243ed6a fix: show analytics on dashboard for all roles with published ideas
 c3fa97d fix: skip view count increment for metadata fetch (skipView param)
 aba8647 fix: don't count creator's own views in view count
