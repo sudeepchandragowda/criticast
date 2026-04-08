@@ -61,7 +61,8 @@ public class UserController {
         User user = userService.getUserById(id)
                 .orElseThrow(() -> new NotFoundException("User not found"));
         long followerCount = followRepository.countByCreatorId(id);
-        return ResponseEntity.ok(toProfileDto(user, followerCount));
+        long followingCount = followRepository.countByFollowerId(id);
+        return ResponseEntity.ok(toProfileDto(user, followerCount, followingCount));
     }
 
     // Public: list all ideas by a creator
@@ -105,12 +106,12 @@ public class UserController {
         );
     }
 
-    private UserProfileDto toProfileDto(User user, long followerCount) {
+    private UserProfileDto toProfileDto(User user, long followerCount, long followingCount) {
         return new UserProfileDto(
                 user.getId(), user.getName(), user.getRole().name(),
                 user.getBio(), user.getWebsiteUrl(), user.getYoutubeUrl(),
                 user.getInstagramUrl(), user.getFacebookUrl(), user.getXUrl(),
-                followerCount, user.getCreatedAt()
+                followerCount, followingCount, user.getCreatedAt()
         );
     }
 

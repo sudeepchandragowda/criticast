@@ -16,6 +16,8 @@ public interface FollowRepository extends JpaRepository<Follow, Long> {
 
     long countByCreatorId(Long creatorId);
 
+    long countByFollowerId(Long followerId);
+
     @Query("SELECT f FROM Follow f JOIN FETCH f.follower WHERE f.creator.id = :creatorId")
     List<Follow> findByCreatorId(@Param("creatorId") Long creatorId);
 }

@@ -2,6 +2,7 @@ package com.criticast.criticast_backend.service;
 
 import com.criticast.criticast_backend.entity.Follow;
 import com.criticast.criticast_backend.entity.User;
+import com.criticast.criticast_backend.entity.enums.NotificationType;
 import com.criticast.criticast_backend.exception.BadRequestException;
 import com.criticast.criticast_backend.exception.NotFoundException;
 import com.criticast.criticast_backend.repository.FollowRepository;
@@ -14,10 +15,14 @@ public class FollowService {
 
     private final FollowRepository followRepository;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
-    public FollowService(FollowRepository followRepository, UserRepository userRepository) {
+    public FollowService(FollowRepository followRepository,
+                         UserRepository userRepository,
+                         NotificationService notificationService) {
         this.followRepository = followRepository;
         this.userRepository = userRepository;
+        this.notificationService = notificationService;
     }
 
     @Transactional
@@ -37,6 +42,13 @@ public class FollowService {
         follow.setFollower(follower);
         follow.setCreator(creator);
         followRepository.save(follow);
+
+        notificationService.create(
+                creator,
+                NotificationType.FOLLOWED,
+                follower.getName() + " started following you.",
+                null
+        );
     }
 
     @Transactional

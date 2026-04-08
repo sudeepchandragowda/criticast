@@ -13,5 +13,6 @@ public record UserProfileDto(
         String facebookUrl,
         String xUrl,
         long followerCount,
+        long followingCount,
         LocalDateTime joinedAt
 ) {}
