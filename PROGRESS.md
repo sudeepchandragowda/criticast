@@ -264,6 +264,7 @@
 
 ### Frontend (criticast-frontend)
 ```
+57bd9b2 feat: add 3-second polling for live messages in conversation thread
 cb0cd6c feat: add direct messaging frontend (conversations + thread view)
 7c455b6 feat: show creator analytics on dashboard
 57bdd5d feat: add category interest picker to onboarding flow
