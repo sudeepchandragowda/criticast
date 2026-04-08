@@ -264,6 +264,7 @@
 
 ### Frontend (criticast-frontend)
 ```
+1a8cc27 fix: correct timeAgo timestamps by appending Z for UTC parsing
 57bd9b2 feat: add 3-second polling for live messages in conversation thread
 cb0cd6c feat: add direct messaging frontend (conversations + thread view)
 7c455b6 feat: show creator analytics on dashboard
