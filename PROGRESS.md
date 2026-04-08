@@ -45,12 +45,13 @@
 | V12 | Add notifications table |
 | V13 | Add view_count column to ideas (default 0) |
 | V14 | Add conversations + messages tables (direct messaging) |
+| V15 | Add bio + social URL columns to users + follows table |
 
 ---
 
 ## ENTITIES & ENUMS
 
-**Entities:** User · Idea · Review · AiInsight · RefreshToken · Shortlist · Notification · Conversation · Message
+**Entities:** User · Idea · Review · AiInsight · RefreshToken · Shortlist · Notification · Conversation · Message · Follow
 
 **UserRole:** CREATOR · VIEWER · PRODUCER · ADMIN
 
@@ -112,6 +113,11 @@
 - `GET /api/ideas/{id}/insights` — cached; `isStale=true` if new reviews since last generation
 - `POST /api/ai/assist` — AI writing assistant: polish HTML pitch text (no auth required)
 
+### Follows `/api/follows`
+- `POST /{creatorId}` — follow a creator (authenticated, cannot follow yourself)
+- `DELETE /{creatorId}` — unfollow
+- `GET /{creatorId}/status` — is authenticated user following this creator?
+
 ### Messages `/api/messages`
 - `POST /conversations?ideaId=&producerId=` — start or get existing conversation (producer must have shortlisted the idea; caller must be producer or creator of idea)
 - `GET /conversations` — list all my conversations with last message preview + unread count
@@ -157,7 +163,8 @@
 | `/dashboard` | Dashboard | Creator: my ideas list + create idea form (Tiptap editor + AI polish + video URL). Producer: shortlisted ideas section. |
 | `/messages` | Messages | List of conversations with other-party name, idea title, last message, unread badge |
 | `/messages/[id]` | Conversation | Chat thread: bubbles (mine right, theirs left), auto-scroll, send form |
-| `/settings` | Settings | Update name · self-service role change · email verification status |
+| `/profile/[id]` | User Profile | Avatar (initials), name, role, bio, social links, follower count, follow/unfollow button, ideas list |
+| `/settings` | Settings | Update name · bio · social links (website/YouTube/Instagram/Facebook/X) · self-service role change |
 | `/admin` | Admin panel | ADMIN only: user list with search + inline role dropdown to assign any role |
 | `/discover` | Discover | Browse/explore page (public) |
 | `/about` | Mission | Primary mission page — linked as "Mission" in navbar and "About" in footer |
@@ -248,7 +255,8 @@
 | ~~Onboarding — category interest picker~~ | ✅ Done | 2-step flow: step 1 = role picker, step 2 = category interest (Everything/Content/Business/Product/Creative). Category saved to localStorage, redirects to /feed?category= on finish. |
 | ~~Creator analytics~~ | ✅ Done | view_count on Idea entity (incremented on each getIdeaById). IdeaResponseDto includes viewCount + shortlistCount. Dashboard shows summary stats bar (total views/reviews/shortlists) + per-idea counts inline. |
 | ~~Direct messaging~~ | ✅ Done | Conversation + Message entities, V14 migration, 5 backend endpoints. Frontend: /messages list + /messages/[id] thread, chat icon in navbar with unread badge, Message button on shortlisted ideas in dashboard. |
-| Follow creators | Medium | VIEWER/PRODUCER can follow a creator and get notified on new ideas. No backend or frontend built. |
+| ~~Follow creators~~ | ✅ Done | Follow entity, V15 migration, FollowService + FollowController. Publish notifies followers (NEW_IDEA). Frontend: follow/unfollow on profile page. |
+| ~~User profiles~~ | ✅ Done | Bio + social links (website/YouTube/Instagram/Facebook/X) on users. GET /api/users/{id}/profile public. /profile/[id] page. Settings extended with bio + socials. Creator name on idea page links to profile. |
 | Producer role via self-signup | Decided: blocked | Producer is excluded from register page intentionally. Users must upgrade via Settings after registering. |
 | Admin panel — more features | Low | Current admin panel: user list + role assignment. Could add: idea moderation, delete any idea. |
 | Video/script file upload | Low | Currently only YouTube/Vimeo URLs supported. No file upload. |
@@ -264,6 +272,7 @@
 
 ### Frontend (criticast-frontend)
 ```
+3682e10 feat: add user profiles, social links, and follow system (frontend)
 1a8cc27 fix: correct timeAgo timestamps by appending Z for UTC parsing
 57bd9b2 feat: add 3-second polling for live messages in conversation thread
 cb0cd6c feat: add direct messaging frontend (conversations + thread view)
@@ -282,6 +291,7 @@ c343a31 feat: show truncation gate on idea page for unauthenticated visitors
 
 ### Backend (criticast-backend)
 ```
+6cdffb8 feat: add user profiles, social links, and follow system
 409c44c feat: add direct messaging backend (conversations + messages)
 b1f1967 fix: block self-shortlisting own idea for admin and producer roles
 243ed6a fix: show analytics on dashboard for all roles with published ideas
