@@ -42,6 +42,7 @@
 | V10 | Revert SHORTLISTED status → only DRAFT/PUBLISHED; create shortlists table (producer_id, idea_id) |
 | V11 | Add category column to ideas |
 | V12 | Add notifications table |
+| V13 | Add view_count column to ideas (default 0) |
 
 ---
 
@@ -148,8 +149,8 @@
 | `/settings` | Settings | Update name · self-service role change · email verification status |
 | `/admin` | Admin panel | ADMIN only: user list with search + inline role dropdown to assign any role |
 | `/discover` | Discover | Browse/explore page (public) |
-| `/about` | About | Platform description, how it works, what you can pitch |
-| `/mission` | Mission | Mission/values page (still exists, footer now links to /about) |
+| `/about` | Mission | Primary mission page — linked as "Mission" in navbar and "About" in footer |
+| `/mission` | — | Redirects to /about |
 | `/terms` | Terms of Use | Usage rules, content ownership, AI disclaimer, liability |
 | `/privacy` | Privacy Policy | Data collection, Anthropic/Claude usage, JWT storage, user rights |
 | `/help` | Help | 10 FAQs covering all main features + contact support card |
@@ -234,7 +235,7 @@
 | Feature | Priority | Notes |
 |---|---|---|
 | ~~Onboarding — category interest picker~~ | ✅ Done | 2-step flow: step 1 = role picker, step 2 = category interest (Everything/Content/Business/Product/Creative). Category saved to localStorage, redirects to /feed?category= on finish. |
-| Creator analytics | High | Show creators: view counts, review counts, how many times shortlisted. Backend needs counters. Frontend needs a stats section on dashboard. |
+| ~~Creator analytics~~ | ✅ Done | view_count on Idea entity (incremented on each getIdeaById). IdeaResponseDto includes viewCount + shortlistCount. Dashboard shows summary stats bar (total views/reviews/shortlists) + per-idea counts inline. |
 | Direct messaging | Medium | Creator gets shortlisted → can message the producer. No backend or frontend built yet. |
 | Follow creators | Medium | VIEWER/PRODUCER can follow a creator and get notified on new ideas. No backend or frontend built. |
 | Producer role via self-signup | Decided: blocked | Producer is excluded from register page intentionally. Users must upgrade via Settings after registering. |
@@ -252,6 +253,7 @@
 
 ### Frontend (criticast-frontend)
 ```
+7c455b6 feat: show creator analytics on dashboard
 57bdd5d feat: add category interest picker to onboarding flow
 b1e5600 feat: add Terms, Privacy, Help pages and fix footer Mission → About
 c9e6740 fix: redirect back to idea page after login from truncation gate
@@ -266,6 +268,11 @@ c343a31 feat: show truncation gate on idea page for unauthenticated visitors
 
 ### Backend (criticast-backend)
 ```
+(latest) fix: block self-shortlisting own idea (admin/producer guard)
+243ed6a fix: show analytics on dashboard for all roles with published ideas
+c3fa97d fix: skip view count increment for metadata fetch (skipView param)
+aba8647 fix: don't count creator's own views in view count
+e0a221b feat: add creator analytics (view counts, shortlist counts per idea)
 644d907 feat: add Facebook and X (Twitter) OAuth support
 99efd80 feat: truncate idea description for unauthenticated requests
 d4bb911 feat: add in-app notifications for shortlist and review events

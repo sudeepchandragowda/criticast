@@ -48,6 +48,9 @@ public class ShortlistService {
         if (idea.getStatus() != IdeaStatus.PUBLISHED) {
             throw new BadRequestException("Only published ideas can be shortlisted");
         }
+        if (idea.getCreator().getId().equals(producer.getId())) {
+            throw new BadRequestException("You cannot shortlist your own idea");
+        }
         if (shortlistRepository.existsByProducerIdAndIdeaId(producer.getId(), ideaId)) {
             throw new BadRequestException("You have already shortlisted this idea");
         }
