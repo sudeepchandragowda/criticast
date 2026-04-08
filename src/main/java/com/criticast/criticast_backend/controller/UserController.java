@@ -3,9 +3,12 @@ package com.criticast.criticast_backend.controller;
 import com.criticast.criticast_backend.dto.IdeaResponseDto;
 import com.criticast.criticast_backend.dto.UpdateProfileDto;
 import com.criticast.criticast_backend.dto.UpdateRoleDto;
+import com.criticast.criticast_backend.dto.UserProfileDto;
 import com.criticast.criticast_backend.dto.UserResponseDto;
 import com.criticast.criticast_backend.entity.Idea;
 import com.criticast.criticast_backend.entity.User;
+import com.criticast.criticast_backend.exception.NotFoundException;
+import com.criticast.criticast_backend.repository.FollowRepository;
 import com.criticast.criticast_backend.service.IdeaService;
 import com.criticast.criticast_backend.service.UserService;
 import jakarta.validation.Valid;
@@ -23,34 +26,42 @@ public class UserController {
 
     private final UserService userService;
     private final IdeaService ideaService;
+    private final FollowRepository followRepository;
 
-    public UserController(UserService userService, IdeaService ideaService) {
+    public UserController(UserService userService, IdeaService ideaService, FollowRepository followRepository) {
         this.userService = userService;
         this.ideaService = ideaService;
+        this.followRepository = followRepository;
     }
 
-    // Get own profile
     @GetMapping("/me")
     public ResponseEntity<UserResponseDto> getMe(Authentication auth) {
         return ResponseEntity.ok(toDto(userService.getByEmail(auth.getName())));
     }
 
-    // Update own name
     @PatchMapping("/me")
     public ResponseEntity<UserResponseDto> updateMe(
             @Valid @RequestBody UpdateProfileDto dto,
             Authentication auth
     ) {
-        return ResponseEntity.ok(toDto(userService.updateProfile(auth.getName(), dto.getName())));
+        return ResponseEntity.ok(toDto(userService.updateProfile(auth.getName(), dto)));
     }
 
-    // Self-service role upgrade: VIEWER → CREATOR or PRODUCER (not ADMIN)
     @PatchMapping("/me/role")
     public ResponseEntity<UserResponseDto> updateMyRole(
             @Valid @RequestBody UpdateRoleDto dto,
             Authentication auth
     ) {
         return ResponseEntity.ok(toDto(userService.updateRole(auth.getName(), dto.getRole())));
+    }
+
+    // Public: profile page
+    @GetMapping("/{id}/profile")
+    public ResponseEntity<UserProfileDto> getProfile(@PathVariable Long id) {
+        User user = userService.getUserById(id)
+                .orElseThrow(() -> new NotFoundException("User not found"));
+        long followerCount = followRepository.countByCreatorId(id);
+        return ResponseEntity.ok(toProfileDto(user, followerCount));
     }
 
     // Public: list all ideas by a creator
@@ -63,14 +74,12 @@ public class UserController {
         return ResponseEntity.ok(ideaService.getIdeasByCreatorId(id, page, size).map(this::toIdeaDto));
     }
 
-    // Admin: list all users
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<UserResponseDto>> getAllUsers() {
         return ResponseEntity.ok(userService.getAllUsers().stream().map(this::toDto).toList());
     }
 
-    // Admin: get any user by ID
     @GetMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<UserResponseDto> getUserById(@PathVariable Long id) {
@@ -79,7 +88,6 @@ public class UserController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    // Admin: assign any role including ADMIN
     @PatchMapping("/{id}/role")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<UserResponseDto> adminSetRole(
@@ -90,7 +98,20 @@ public class UserController {
     }
 
     private UserResponseDto toDto(User user) {
-        return new UserResponseDto(user.getId(), user.getEmail(), user.getName(), user.getRole().name(), user.isEmailVerified());
+        return new UserResponseDto(
+                user.getId(), user.getEmail(), user.getName(), user.getRole().name(),
+                user.isEmailVerified(), user.getBio(), user.getWebsiteUrl(),
+                user.getYoutubeUrl(), user.getInstagramUrl(), user.getFacebookUrl(), user.getXUrl()
+        );
+    }
+
+    private UserProfileDto toProfileDto(User user, long followerCount) {
+        return new UserProfileDto(
+                user.getId(), user.getName(), user.getRole().name(),
+                user.getBio(), user.getWebsiteUrl(), user.getYoutubeUrl(),
+                user.getInstagramUrl(), user.getFacebookUrl(), user.getXUrl(),
+                followerCount, user.getCreatedAt()
+        );
     }
 
     private IdeaResponseDto toIdeaDto(Idea idea) {

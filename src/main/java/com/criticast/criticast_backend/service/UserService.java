@@ -1,5 +1,6 @@
 package com.criticast.criticast_backend.service;
 
+import com.criticast.criticast_backend.dto.UpdateProfileDto;
 import com.criticast.criticast_backend.entity.User;
 import com.criticast.criticast_backend.entity.enums.UserRole;
 import com.criticast.criticast_backend.exception.BadRequestException;
@@ -34,9 +35,15 @@ public class UserService {
     }
 
     @Transactional
-    public User updateProfile(String email, String newName) {
+    public User updateProfile(String email, UpdateProfileDto dto) {
         User user = getByEmail(email);
-        user.setName(newName.trim());
+        user.setName(dto.getName().trim());
+        user.setBio(dto.getBio() != null ? dto.getBio().trim() : null);
+        user.setWebsiteUrl(dto.getWebsiteUrl() != null ? dto.getWebsiteUrl().trim() : null);
+        user.setYoutubeUrl(dto.getYoutubeUrl() != null ? dto.getYoutubeUrl().trim() : null);
+        user.setInstagramUrl(dto.getInstagramUrl() != null ? dto.getInstagramUrl().trim() : null);
+        user.setFacebookUrl(dto.getFacebookUrl() != null ? dto.getFacebookUrl().trim() : null);
+        user.setXUrl(dto.getXUrl() != null ? dto.getXUrl().trim() : null);
         return userRepository.save(user);
     }
 

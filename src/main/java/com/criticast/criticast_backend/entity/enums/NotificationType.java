@@ -2,5 +2,6 @@ package com.criticast.criticast_backend.entity.enums;
 
 public enum NotificationType {
     SHORTLISTED,
-    REVIEWED
+    REVIEWED,
+    NEW_IDEA
 }

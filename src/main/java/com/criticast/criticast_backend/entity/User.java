@@ -44,4 +44,22 @@ public class User {
 
     @Column(name = "verification_token_expires_at")
     private LocalDateTime verificationTokenExpiresAt;
+
+    @Column(length = 300)
+    private String bio;
+
+    @Column(name = "website_url", length = 200)
+    private String websiteUrl;
+
+    @Column(name = "youtube_url", length = 200)
+    private String youtubeUrl;
+
+    @Column(name = "instagram_url", length = 200)
+    private String instagramUrl;
+
+    @Column(name = "facebook_url", length = 200)
+    private String facebookUrl;
+
+    @Column(name = "x_url", length = 200)
+    private String xUrl;
 }

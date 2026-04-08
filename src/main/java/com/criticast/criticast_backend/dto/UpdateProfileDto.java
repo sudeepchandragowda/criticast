@@ -10,4 +10,22 @@ public class UpdateProfileDto {
     @NotBlank
     @Size(max = 100)
     private String name;
+
+    @Size(max = 300)
+    private String bio;
+
+    @Size(max = 200)
+    private String websiteUrl;
+
+    @Size(max = 200)
+    private String youtubeUrl;
+
+    @Size(max = 200)
+    private String instagramUrl;
+
+    @Size(max = 200)
+    private String facebookUrl;
+
+    @Size(max = 200)
+    private String xUrl;
 }

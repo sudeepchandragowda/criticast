@@ -11,4 +11,10 @@ public class UserResponseDto {
     private String  name;
     private String  role;
     private boolean emailVerified;
+    private String  bio;
+    private String  websiteUrl;
+    private String  youtubeUrl;
+    private String  instagramUrl;
+    private String  facebookUrl;
+    private String  xUrl;
 }

@@ -6,9 +6,11 @@ import com.criticast.criticast_backend.entity.User;
 import com.criticast.criticast_backend.entity.enums.IdeaCategory;
 import com.criticast.criticast_backend.entity.enums.IdeaGenre;
 import com.criticast.criticast_backend.entity.enums.IdeaStatus;
+import com.criticast.criticast_backend.entity.enums.NotificationType;
 import com.criticast.criticast_backend.entity.enums.UserRole;
 import com.criticast.criticast_backend.exception.BadRequestException;
 import com.criticast.criticast_backend.exception.NotFoundException;
+import com.criticast.criticast_backend.repository.FollowRepository;
 import com.criticast.criticast_backend.repository.IdeaRepository;
 import com.criticast.criticast_backend.repository.ReviewRepository;
 import com.criticast.criticast_backend.repository.UserRepository;
@@ -27,6 +29,8 @@ public class IdeaService {
     private final UserRepository userRepository;
     private final ReviewRepository reviewRepository;
     private final EmailService emailService;
+    private final FollowRepository followRepository;
+    private final NotificationService notificationService;
 
     private static final List<IdeaStatus> VISIBLE_STATUSES =
             List.of(IdeaStatus.PUBLISHED);
@@ -34,11 +38,15 @@ public class IdeaService {
     public IdeaService(IdeaRepository ideaRepository,
                        UserRepository userRepository,
                        ReviewRepository reviewRepository,
-                       EmailService emailService) {
+                       EmailService emailService,
+                       FollowRepository followRepository,
+                       NotificationService notificationService) {
         this.ideaRepository = ideaRepository;
         this.userRepository = userRepository;
         this.reviewRepository = reviewRepository;
         this.emailService = emailService;
+        this.followRepository = followRepository;
+        this.notificationService = notificationService;
     }
 
     @Transactional
@@ -69,7 +77,18 @@ public class IdeaService {
         }
 
         idea.setStatus(IdeaStatus.PUBLISHED);
-        return ideaRepository.save(idea);
+        ideaRepository.save(idea);
+
+        followRepository.findByCreatorId(idea.getCreator().getId()).forEach(follow ->
+            notificationService.create(
+                follow.getFollower(),
+                NotificationType.NEW_IDEA,
+                idea.getCreator().getName() + " published a new idea: \"" + idea.getTitle() + "\"",
+                idea.getId()
+            )
+        );
+
+        return idea;
     }
 
     @Transactional
