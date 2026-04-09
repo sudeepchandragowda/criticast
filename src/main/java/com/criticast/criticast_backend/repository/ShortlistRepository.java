@@ -18,4 +18,7 @@ public interface ShortlistRepository extends JpaRepository<Shortlist, Long> {
 
     @Query("SELECT s FROM Shortlist s JOIN FETCH s.idea i JOIN FETCH i.creator WHERE s.producer.id = :producerId ORDER BY s.createdAt DESC")
     List<Shortlist> findByProducerIdWithIdea(@Param("producerId") Long producerId);
+
+    @Query("SELECT s FROM Shortlist s JOIN FETCH s.producer WHERE s.idea.id = :ideaId ORDER BY s.createdAt DESC")
+    List<Shortlist> findByIdeaIdWithProducer(@Param("ideaId") Long ideaId);
 }

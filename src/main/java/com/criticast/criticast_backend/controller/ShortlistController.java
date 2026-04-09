@@ -1,6 +1,7 @@
 package com.criticast.criticast_backend.controller;
 
 import com.criticast.criticast_backend.dto.IdeaResponseDto;
+import com.criticast.criticast_backend.dto.ShortlisterDto;
 import com.criticast.criticast_backend.entity.Idea;
 import com.criticast.criticast_backend.service.ShortlistService;
 import org.springframework.http.ResponseEntity;
@@ -52,6 +53,16 @@ public class ShortlistController {
     ) {
         boolean shortlisted = shortlistService.isShortlisted(ideaId, auth.getName());
         return ResponseEntity.ok(Map.of("shortlisted", shortlisted));
+    }
+
+    // Get all producers who shortlisted a specific idea (creator or admin only)
+    @GetMapping("/idea/{ideaId}/producers")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<List<ShortlisterDto>> getShortlisters(
+            @PathVariable Long ideaId,
+            Authentication auth
+    ) {
+        return ResponseEntity.ok(shortlistService.getShortlistersByIdeaId(ideaId, auth.getName()));
     }
 
     // Get all ideas shortlisted by this producer

@@ -1,5 +1,6 @@
 package com.criticast.criticast_backend.service;
 
+import com.criticast.criticast_backend.dto.ShortlisterDto;
 import com.criticast.criticast_backend.entity.Idea;
 import com.criticast.criticast_backend.entity.Shortlist;
 import com.criticast.criticast_backend.entity.User;
@@ -7,6 +8,7 @@ import com.criticast.criticast_backend.entity.enums.IdeaStatus;
 import com.criticast.criticast_backend.entity.enums.NotificationType;
 import com.criticast.criticast_backend.entity.enums.UserRole;
 import com.criticast.criticast_backend.exception.BadRequestException;
+import com.criticast.criticast_backend.exception.ForbiddenException;
 import com.criticast.criticast_backend.exception.NotFoundException;
 import com.criticast.criticast_backend.repository.IdeaRepository;
 import com.criticast.criticast_backend.repository.ShortlistRepository;
@@ -15,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 public class ShortlistService {
@@ -70,7 +73,7 @@ public class ShortlistService {
         notificationService.create(
                 idea.getCreator(),
                 NotificationType.SHORTLISTED,
-                "Your idea \"" + idea.getTitle() + "\" was shortlisted by a producer.",
+                "Your idea \"" + idea.getTitle() + "\" was shortlisted by " + producer.getName() + ".",
                 idea.getId()
         );
     }
@@ -96,6 +99,22 @@ public class ShortlistService {
                 .stream()
                 .map(Shortlist::getIdea)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<ShortlisterDto> getShortlistersByIdeaId(Long ideaId, String requesterEmail) {
+        Idea idea = ideaRepository.findWithCreatorById(ideaId)
+                .orElseThrow(() -> new NotFoundException("Idea not found"));
+        User requester = getUser(requesterEmail);
+        boolean isOwner = idea.getCreator().getId().equals(requester.getId());
+        boolean isAdmin = requester.getRole() == UserRole.ADMIN;
+        if (!isOwner && !isAdmin) {
+            throw new ForbiddenException("Only the creator or an admin can view shortlisters");
+        }
+        return shortlistRepository.findByIdeaIdWithProducer(ideaId)
+                .stream()
+                .map(s -> new ShortlisterDto(s.getProducer().getId(), s.getProducer().getName()))
+                .collect(Collectors.toList());
     }
 
     private User getUser(String email) {
