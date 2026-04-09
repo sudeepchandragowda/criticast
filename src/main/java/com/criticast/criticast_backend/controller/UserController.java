@@ -1,6 +1,7 @@
 package com.criticast.criticast_backend.controller;
 
 import com.criticast.criticast_backend.dto.IdeaResponseDto;
+import com.criticast.criticast_backend.dto.ShortlisterDto;
 import com.criticast.criticast_backend.dto.UpdateProfileDto;
 import com.criticast.criticast_backend.dto.UpdateRoleDto;
 import com.criticast.criticast_backend.dto.UserProfileDto;
@@ -63,6 +64,26 @@ public class UserController {
         long followerCount = followRepository.countByCreatorId(id);
         long followingCount = followRepository.countByFollowerId(id);
         return ResponseEntity.ok(toProfileDto(user, followerCount, followingCount));
+    }
+
+    // Public: list followers of a user
+    @GetMapping("/{id}/followers")
+    public ResponseEntity<List<ShortlisterDto>> getFollowers(@PathVariable Long id) {
+        List<ShortlisterDto> followers = followRepository.findByCreatorId(id)
+                .stream()
+                .map(f -> new ShortlisterDto(f.getFollower().getId(), f.getFollower().getName()))
+                .toList();
+        return ResponseEntity.ok(followers);
+    }
+
+    // Public: list users that a given user is following
+    @GetMapping("/{id}/following")
+    public ResponseEntity<List<ShortlisterDto>> getFollowing(@PathVariable Long id) {
+        List<ShortlisterDto> following = followRepository.findByFollowerId(id)
+                .stream()
+                .map(f -> new ShortlisterDto(f.getCreator().getId(), f.getCreator().getName()))
+                .toList();
+        return ResponseEntity.ok(following);
     }
 
     // Public: list all ideas by a creator
