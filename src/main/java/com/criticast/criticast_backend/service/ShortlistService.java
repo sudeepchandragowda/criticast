@@ -74,7 +74,8 @@ public class ShortlistService {
                 idea.getCreator(),
                 NotificationType.SHORTLISTED,
                 "Your idea \"" + idea.getTitle() + "\" was shortlisted by " + producer.getName() + ".",
-                idea.getId()
+                idea.getId(),
+                null
         );
     }
 

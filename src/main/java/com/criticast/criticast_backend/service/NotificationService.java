@@ -24,12 +24,13 @@ public class NotificationService {
     }
 
     @Transactional
-    public void create(User recipient, NotificationType type, String message, Long ideaId) {
+    public void create(User recipient, NotificationType type, String message, Long ideaId, Long actorId) {
         Notification n = new Notification();
         n.setRecipient(recipient);
         n.setType(type);
         n.setMessage(message);
         n.setIdeaId(ideaId);
+        n.setActorId(actorId);
         notificationRepository.save(n);
     }
 
@@ -61,7 +62,7 @@ public class NotificationService {
     private NotificationDto toDto(Notification n) {
         return new NotificationDto(
                 n.getId(), n.getType().name(), n.getMessage(),
-                n.getIdeaId(), n.isRead(), n.getCreatedAt()
+                n.getIdeaId(), n.getActorId(), n.isRead(), n.getCreatedAt()
         );
     }
 }

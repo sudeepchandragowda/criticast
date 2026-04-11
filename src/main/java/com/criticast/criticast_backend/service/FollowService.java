@@ -47,7 +47,8 @@ public class FollowService {
                 creator,
                 NotificationType.FOLLOWED,
                 follower.getName() + " started following you.",
-                null
+                null,
+                follower.getId()
         );
     }
 

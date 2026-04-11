@@ -29,6 +29,9 @@ public class Notification {
     @Column(name = "idea_id")
     private Long ideaId;
 
+    @Column(name = "actor_id")
+    private Long actorId;
+
     @Column(name = "is_read", nullable = false)
     private boolean read = false;
 

@@ -7,6 +7,7 @@ public record NotificationDto(
         String type,
         String message,
         Long ideaId,
+        Long actorId,
         boolean read,
         LocalDateTime createdAt
 ) {}

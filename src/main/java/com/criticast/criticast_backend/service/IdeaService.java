@@ -84,7 +84,8 @@ public class IdeaService {
                 follow.getFollower(),
                 NotificationType.NEW_IDEA,
                 idea.getCreator().getName() + " published a new idea: \"" + idea.getTitle() + "\"",
-                idea.getId()
+                idea.getId(),
+                null
             )
         );
 

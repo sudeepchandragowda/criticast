@@ -130,7 +130,8 @@ public class ReviewService {
                 idea.getCreator(),
                 NotificationType.REVIEWED,
                 reviewer.getName() + " left a " + rating + "-star review on \"" + idea.getTitle() + "\".",
-                idea.getId()
+                idea.getId(),
+                null
         );
 
         return saved;
