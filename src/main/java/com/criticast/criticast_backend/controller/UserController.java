@@ -159,6 +159,17 @@ public class UserController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Void> adminDeleteUser(
+            @PathVariable Long id,
+            Authentication auth
+    ) {
+        User admin = userService.getByEmail(auth.getName());
+        userService.deleteUser(id, admin.getId());
+        return ResponseEntity.noContent().build();
+    }
+
     @PatchMapping("/{id}/role")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<UserResponseDto> adminSetRole(

@@ -6,6 +6,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -24,6 +25,10 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
 
     @EntityGraph(attributePaths = {"idea", "reviewer"})
     Page<Review> findByReviewerIdOrderByCreatedAtDesc(Long reviewerId, Pageable pageable);
+
+    @Modifying
+    @Query("DELETE FROM Review r WHERE r.reviewer.id = :reviewerId")
+    void deleteByReviewerId(@Param("reviewerId") Long reviewerId);
 
     // For recommendation engine: find genres the user rated highly (4-5 stars)
     @Query("""
