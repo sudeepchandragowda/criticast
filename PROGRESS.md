@@ -82,6 +82,8 @@
 - `PATCH /me` — update name
 - `PATCH /me/role` — self-upgrade role (VIEWER → CREATOR or PRODUCER, cannot self-assign ADMIN; Producer cannot be self-assigned from signup either)
 - `GET /{id}/ideas` — public, paginated list of creator's published ideas
+- `GET /{id}/followers` — public, list of {id, name} of all followers
+- `GET /{id}/following` — public, list of {id, name} of everyone the user follows
 - `GET /` — ADMIN only: list all users
 - `GET /{id}` — ADMIN only: get user by ID
 - `PATCH /{id}/role` — ADMIN only: assign any role including ADMIN
@@ -103,10 +105,11 @@
 - `DELETE /{id}/reviews/{reviewId}` — delete own review (authenticated)
 
 ### Shortlists `/api/shortlists` — PRODUCER · ADMIN only
-- `POST /{ideaId}` — add idea to private shortlist + notify creator (email + in-app)
+- `POST /{ideaId}` — add idea to private shortlist + notify creator (email + in-app, notification now names the producer)
 - `DELETE /{ideaId}` — remove from shortlist
 - `GET /{ideaId}/status` — boolean: is this idea shortlisted by me?
 - `GET /` — my full shortlist
+- `GET /idea/{ideaId}/producers` — list of {id, name} of producers who shortlisted this idea (creator or ADMIN only, 403 otherwise)
 
 ### AI `/api/ideas/{id}/insights` and `/api/ai`
 - `POST /api/ideas/{id}/insights` — generate: summary · sentiment JSON · keyThemes JSON · producerRecommendation (Claude claude-sonnet-4-6)
@@ -163,7 +166,7 @@
 | `/dashboard` | Dashboard | Creator: my ideas list + create idea form (Tiptap editor + AI polish + video URL). Producer: shortlisted ideas section. |
 | `/messages` | Messages | List of conversations with other-party name, idea title, last message, unread badge |
 | `/messages/[id]` | Conversation | Chat thread: bubbles (mine right, theirs left), auto-scroll, send form |
-| `/profile/[id]` | User Profile | Avatar (initials), name, role, bio, social links, follower count, follow/unfollow button, ideas list |
+| `/profile/[id]` | User Profile | Medium-style two-column layout. Left: large name heading + rich idea cards (excerpt, time ago, rating, views). Right sidebar: sticky — avatar, name, follower/following counts (clickable → modal), bio, social links, Follow/Edit button, following preview. Modal shows full follower/following list with profile links. |
 | `/settings` | Settings | Update name · bio · social links (website/YouTube/Instagram/Facebook/X) · self-service role change |
 | `/admin` | Admin panel | ADMIN only: user list with search + inline role dropdown to assign any role |
 | `/discover` | Discover | Browse/explore page (public) |
@@ -201,7 +204,7 @@
 
 ## FRONTEND — All API Functions (`lib/api.ts`)
 
-`getTopIdeas` · `getIdeaById` · `getIdeasByGenre` · `login` · `register` · `getMe` · `getMyIdeas` · `createIdea` · `updateIdea` · `publishIdea` · `addShortlist` · `removeShortlist` · `checkShortlist` · `getMyShortlists` · `deleteIdea` · `browseIdeas` · `getNotifications` · `getUnreadCount` · `markAllNotificationsRead` · `adminGetAllUsers` · `adminSetRole` · `assistWriting`
+`getTopIdeas` · `getIdeaById` · `getIdeasByGenre` · `login` · `register` · `getMe` · `getMyIdeas` · `createIdea` · `updateIdea` · `publishIdea` · `addShortlist` · `removeShortlist` · `checkShortlist` · `getMyShortlists` · `getIdeaShortlisters` · `deleteIdea` · `browseIdeas` · `getNotifications` · `getUnreadCount` · `markAllNotificationsRead` · `adminGetAllUsers` · `adminSetRole` · `assistWriting` · `getUserFollowers` · `getUserFollowing`
 
 ---
 
@@ -274,6 +277,9 @@
 
 ### Frontend (criticast-frontend)
 ```
+e8d5a57 feat: redesign profile page — Medium-style two-column layout with sidebar
+315f6b8 feat: clickable followers/following counts on profile with expandable list
+807befb feat: show shortlisted-by producers on idea page for creator
 e796f6e fix: use clean cog icon for settings in sidebar
 2bace47 feat: add avatar header to settings page
 6ffec4a fix: responsive landing page — scale heading for mobile, fix footer overlap
@@ -299,6 +305,10 @@ c343a31 feat: show truncation gate on idea page for unauthenticated visitors
 
 ### Backend (criticast-backend)
 ```
+a654b2f feat: add GET /users/{id}/followers and /following endpoints
+e874db0 feat: reveal producer name on shortlist — notification + /shortlists/idea/{id}/producers endpoint
+4cab329 docs: update PROGRESS.md with sidebar, notification types, UI changes
+43980b5 docs: update PROGRESS.md with followingCount and FOLLOWED notification
 df1e0b5 feat: add followingCount to profile and FOLLOWED notification
 6cdffb8 feat: add user profiles, social links, and follow system
 409c44c feat: add direct messaging backend (conversations + messages)
