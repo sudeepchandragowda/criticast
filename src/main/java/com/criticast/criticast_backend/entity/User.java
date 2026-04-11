@@ -62,4 +62,11 @@ public class User {
 
     @Column(name = "x_url", length = 200)
     private String xUrl;
+
+    @Lob
+    @Column(name = "avatar")
+    private byte[] avatar;
+
+    @Column(name = "avatar_content_type", length = 50)
+    private String avatarContentType;
 }

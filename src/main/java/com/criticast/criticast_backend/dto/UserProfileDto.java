@@ -14,5 +14,6 @@ public record UserProfileDto(
         String xUrl,
         long followerCount,
         long followingCount,
-        LocalDateTime joinedAt
+        LocalDateTime joinedAt,
+        boolean hasAvatar
 ) {}

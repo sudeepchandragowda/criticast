@@ -8,16 +8,21 @@ import com.criticast.criticast_backend.dto.UserProfileDto;
 import com.criticast.criticast_backend.dto.UserResponseDto;
 import com.criticast.criticast_backend.entity.Idea;
 import com.criticast.criticast_backend.entity.User;
+import com.criticast.criticast_backend.exception.BadRequestException;
 import com.criticast.criticast_backend.exception.NotFoundException;
 import com.criticast.criticast_backend.repository.FollowRepository;
 import com.criticast.criticast_backend.service.IdeaService;
 import com.criticast.criticast_backend.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -96,6 +101,50 @@ public class UserController {
         return ResponseEntity.ok(ideaService.getIdeasByCreatorId(id, page, size).map(this::toIdeaDto));
     }
 
+    // Upload avatar (authenticated user only)
+    @PostMapping("/me/avatar")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Void> uploadAvatar(
+            @RequestParam("file") MultipartFile file,
+            Authentication auth
+    ) throws java.io.IOException {
+        String contentType = file.getContentType();
+        if (contentType == null || !contentType.startsWith("image/")) {
+            throw new BadRequestException("File must be an image");
+        }
+        if (file.getSize() > 5 * 1024 * 1024) {
+            throw new BadRequestException("Image must be under 5 MB");
+        }
+        User user = userService.getByEmail(auth.getName());
+        user.setAvatar(file.getBytes());
+        user.setAvatarContentType(contentType);
+        userService.save(user);
+        return ResponseEntity.noContent().build();
+    }
+
+    // Delete avatar
+    @DeleteMapping("/me/avatar")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Void> deleteAvatar(Authentication auth) {
+        User user = userService.getByEmail(auth.getName());
+        user.setAvatar(null);
+        user.setAvatarContentType(null);
+        userService.save(user);
+        return ResponseEntity.noContent().build();
+    }
+
+    // Serve avatar image (public)
+    @GetMapping("/{id}/avatar")
+    public ResponseEntity<byte[]> getAvatar(@PathVariable Long id) {
+        User user = userService.getUserById(id)
+                .orElseThrow(() -> new NotFoundException("User not found"));
+        if (user.getAvatar() == null) return ResponseEntity.notFound().build();
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.parseMediaType(user.getAvatarContentType()));
+        headers.setCacheControl("public, max-age=86400");
+        return new ResponseEntity<>(user.getAvatar(), headers, HttpStatus.OK);
+    }
+
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<UserResponseDto>> getAllUsers() {
@@ -132,7 +181,8 @@ public class UserController {
                 user.getId(), user.getName(), user.getRole().name(),
                 user.getBio(), user.getWebsiteUrl(), user.getYoutubeUrl(),
                 user.getInstagramUrl(), user.getFacebookUrl(), user.getXUrl(),
-                followerCount, followingCount, user.getCreatedAt()
+                followerCount, followingCount, user.getCreatedAt(),
+                user.getAvatar() != null
         );
     }
 
