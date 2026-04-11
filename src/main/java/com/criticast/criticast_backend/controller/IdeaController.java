@@ -212,7 +212,7 @@ public class IdeaController {
                 idea.getCreatedAt(), idea.getUpdatedAt(),
                 idea.getTotalReviews(), idea.getAvgRating(),
                 idea.getScriptUrl(), idea.getVideoUrl(), false,
-                idea.getViewCount(), 0
+                idea.getViewCount(), idea.getShortlistCount()
         );
     }
 

@@ -30,6 +30,8 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
     @Query("DELETE FROM Review r WHERE r.reviewer.id = :reviewerId")
     void deleteByReviewerId(@Param("reviewerId") Long reviewerId);
 
+    long countByIdeaIdAndCreatedAtAfter(Long ideaId, java.time.LocalDateTime after);
+
     // For recommendation engine: find genres the user rated highly (4-5 stars)
     @Query("""
             SELECT r.idea.genre FROM Review r

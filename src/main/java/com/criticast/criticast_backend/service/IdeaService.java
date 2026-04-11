@@ -153,26 +153,23 @@ public class IdeaService {
 
     @Transactional(readOnly = true)
     public Page<Idea> getTopIdeas(int page, int size) {
-        return ideaRepository
-                .findAllByStatusInOrderByAvgRatingDescTotalReviewsDescCreatedAtDesc(
-                        VISIBLE_STATUSES, pageable(page, size));
+        return ideaRepository.findByStatusesOrderByFeedScoreDesc(VISIBLE_STATUSES, pageable(page, size));
     }
 
     @Transactional(readOnly = true)
     public Page<Idea> browseIdeas(String search, IdeaGenre genre, IdeaCategory category, int page, int size) {
         Pageable pageable = pageable(page, size);
         if (search != null && !search.isBlank()) {
+            // Search results sorted by relevance (avgRating) — feed_score less meaningful for keyword matches
             return ideaRepository.searchByStatusesAndQuery(VISIBLE_STATUSES, search.trim(), pageable);
         }
         if (genre != null) {
-            return ideaRepository.findByStatusesAndGenre(VISIBLE_STATUSES, genre, pageable);
+            return ideaRepository.findByStatusesAndGenreOrderByFeedScoreDesc(VISIBLE_STATUSES, genre, pageable);
         }
         if (category != null) {
-            return ideaRepository.findByStatusesAndCategory(VISIBLE_STATUSES, category, pageable);
+            return ideaRepository.findByStatusesAndCategoryOrderByFeedScoreDesc(VISIBLE_STATUSES, category, pageable);
         }
-        return ideaRepository
-                .findAllByStatusInOrderByAvgRatingDescTotalReviewsDescCreatedAtDesc(
-                        VISIBLE_STATUSES, pageable);
+        return ideaRepository.findByStatusesOrderByFeedScoreDesc(VISIBLE_STATUSES, pageable);
     }
 
     @Transactional(readOnly = true)
@@ -203,7 +200,7 @@ public class IdeaService {
         if (creatorIds.isEmpty()) {
             return Page.empty(pageable(page, size));
         }
-        return ideaRepository.findByCreatorIdsAndStatus(creatorIds, IdeaStatus.PUBLISHED, pageable(page, size));
+        return ideaRepository.findByCreatorIdsAndStatusOrderByFeedScoreDesc(creatorIds, IdeaStatus.PUBLISHED, pageable(page, size));
     }
 
     // --- helpers ---

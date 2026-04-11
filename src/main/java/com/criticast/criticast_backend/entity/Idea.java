@@ -64,6 +64,15 @@ public class Idea {
     @Column(nullable = false)
     private int viewCount = 0;
 
+    @Column(nullable = false)
+    private int shortlistCount = 0;
+
+    @Column(nullable = false)
+    private double feedScore = 0.0;
+
+    @Column(name = "last_reviewed_at")
+    private LocalDateTime lastReviewedAt;
+
     // ✅ Automatically set timestamps
     @PrePersist
     protected void onCreate() {

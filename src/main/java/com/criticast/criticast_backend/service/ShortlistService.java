@@ -27,17 +27,20 @@ public class ShortlistService {
     private final UserRepository userRepository;
     private final EmailService emailService;
     private final NotificationService notificationService;
+    private final FeedScoreService feedScoreService;
 
     public ShortlistService(ShortlistRepository shortlistRepository,
                             IdeaRepository ideaRepository,
                             UserRepository userRepository,
                             EmailService emailService,
-                            NotificationService notificationService) {
+                            NotificationService notificationService,
+                            FeedScoreService feedScoreService) {
         this.shortlistRepository = shortlistRepository;
         this.ideaRepository = ideaRepository;
         this.userRepository = userRepository;
         this.emailService = emailService;
         this.notificationService = notificationService;
+        this.feedScoreService = feedScoreService;
     }
 
     @Transactional
@@ -62,6 +65,9 @@ public class ShortlistService {
         shortlist.setProducer(producer);
         shortlist.setIdea(idea);
         shortlistRepository.save(shortlist);
+        idea.setShortlistCount(idea.getShortlistCount() + 1);
+        ideaRepository.save(idea);
+        feedScoreService.recalculate(idea);
 
         emailService.sendShortlistNotification(
                 idea.getCreator().getEmail(),
@@ -84,7 +90,14 @@ public class ShortlistService {
         User producer = getUser(producerEmail);
         Shortlist shortlist = shortlistRepository.findByProducerIdAndIdeaId(producer.getId(), ideaId)
                 .orElseThrow(() -> new NotFoundException("Shortlist entry not found"));
+        Long removedIdeaId = shortlist.getIdea().getId();
         shortlistRepository.delete(shortlist);
+
+        ideaRepository.findById(removedIdeaId).ifPresent(idea -> {
+            idea.setShortlistCount(Math.max(0, idea.getShortlistCount() - 1));
+            ideaRepository.save(idea);
+            feedScoreService.recalculate(idea);
+        });
     }
 
     @Transactional(readOnly = true)

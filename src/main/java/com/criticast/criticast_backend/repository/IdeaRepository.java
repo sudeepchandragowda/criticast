@@ -118,6 +118,26 @@ public interface IdeaRepository extends JpaRepository<Idea, Long> {
             Pageable pageable
     );
 
+    // Feed-score sorted variants — used by browse and following feed
+    @EntityGraph(attributePaths = "creator")
+    @Query("SELECT i FROM Idea i WHERE i.status IN :statuses ORDER BY i.feedScore DESC")
+    Page<Idea> findByStatusesOrderByFeedScoreDesc(@Param("statuses") List<IdeaStatus> statuses, Pageable pageable);
+
+    @EntityGraph(attributePaths = "creator")
+    @Query("SELECT i FROM Idea i WHERE i.status IN :statuses AND i.category = :category ORDER BY i.feedScore DESC")
+    Page<Idea> findByStatusesAndCategoryOrderByFeedScoreDesc(@Param("statuses") List<IdeaStatus> statuses, @Param("category") IdeaCategory category, Pageable pageable);
+
+    @EntityGraph(attributePaths = "creator")
+    @Query("SELECT i FROM Idea i WHERE i.status IN :statuses AND i.genre = :genre ORDER BY i.feedScore DESC")
+    Page<Idea> findByStatusesAndGenreOrderByFeedScoreDesc(@Param("statuses") List<IdeaStatus> statuses, @Param("genre") IdeaGenre genre, Pageable pageable);
+
+    @EntityGraph(attributePaths = "creator")
+    @Query("SELECT i FROM Idea i WHERE i.status = :status AND i.creator.id IN :creatorIds ORDER BY i.feedScore DESC")
+    Page<Idea> findByCreatorIdsAndStatusOrderByFeedScoreDesc(@Param("creatorIds") List<Long> creatorIds, @Param("status") IdeaStatus status, Pageable pageable);
+
+    // All published ideas — used by nightly score decay job
+    List<Idea> findAllByStatus(IdeaStatus status);
+
     // Fallback recommendations when user has no review history
     @EntityGraph(attributePaths = "creator")
     @Query("""

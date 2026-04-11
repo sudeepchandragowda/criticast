@@ -17,6 +17,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+
 @Service
 public class ReviewService {
 
@@ -24,15 +26,18 @@ public class ReviewService {
     private final IdeaRepository ideaRepository;
     private final UserRepository userRepository;
     private final NotificationService notificationService;
+    private final FeedScoreService feedScoreService;
 
     public ReviewService(ReviewRepository reviewRepository,
                          IdeaRepository ideaRepository,
                          UserRepository userRepository,
-                         NotificationService notificationService) {
+                         NotificationService notificationService,
+                         FeedScoreService feedScoreService) {
         this.reviewRepository = reviewRepository;
         this.ideaRepository = ideaRepository;
         this.userRepository = userRepository;
         this.notificationService = notificationService;
+        this.feedScoreService = feedScoreService;
     }
 
     @Transactional
@@ -57,6 +62,7 @@ public class ReviewService {
         ideaRepository.save(idea);
 
         reviewRepository.delete(review);
+        feedScoreService.recalculate(idea);
     }
 
     @Transactional
@@ -107,9 +113,12 @@ public class ReviewService {
         existing.setRating(newRating);
         existing.setComment(newComment);
         idea.setAvgRating(Math.round(newAvg * 100.0) / 100.0);
-        ideaRepository.save(idea);  // persist updated avgRating
+        idea.setLastReviewedAt(LocalDateTime.now());
+        ideaRepository.save(idea);
 
-        return reviewRepository.save(existing);
+        Review saved = reviewRepository.save(existing);
+        feedScoreService.recalculate(idea);
+        return saved;
     }
 
     private Review createNew(Idea idea, User reviewer, int rating, String comment) {
@@ -123,6 +132,7 @@ public class ReviewService {
         double newAvg = (idea.getAvgRating() * idea.getTotalReviews() + rating) / newTotal;
         idea.setTotalReviews(newTotal);
         idea.setAvgRating(Math.round(newAvg * 100.0) / 100.0);
+        idea.setLastReviewedAt(LocalDateTime.now());
 
         Review saved = reviewRepository.save(review);
 
@@ -134,6 +144,7 @@ public class ReviewService {
                 null
         );
 
+        feedScoreService.recalculate(idea);
         return saved;
     }
 
