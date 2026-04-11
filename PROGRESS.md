@@ -190,9 +190,10 @@
 
 | Component | Purpose |
 |---|---|
-| `components/Navbar.tsx` | Sticky · auth-aware · notification bell with unread count badge · messages icon with unread badge · mobile hamburger · sidebar toggle button (≡) next to wordmark (desktop, logged-in only) |
-| `components/AppSidebar.tsx` | Fixed sidebar (doesn't scroll with page) · collapse/expand via navbar toggle · state persisted in localStorage · nav items: Home, My ideas, Browse, Shortlist (producer), Profile, Settings · user avatar + name at bottom · category filter on /feed when expanded |
-| `app/(app)/layout.tsx` | Client component · listens to sidebar-toggle event · shifts content left margin (pl-60 expanded / pl-20 collapsed) |
+| `components/Navbar.tsx` | Sticky · auth-aware · notification bell with unread count badge · messages icon with unread badge · mobile hamburger (unauthenticated users only — auth users use bottom nav) · sidebar toggle button (≡) next to wordmark (desktop, logged-in only) |
+| `components/AppSidebar.tsx` | Fixed sidebar (doesn't scroll with page) · collapse/expand via navbar toggle · state persisted in localStorage · nav items: Home, My ideas, Browse, Shortlist (producer), Profile, Settings · user avatar + name at bottom · category filter on /feed when expanded · desktop-only (md:flex) |
+| `components/BottomNav.tsx` | Mobile-only (md:hidden) fixed bottom tab bar · shown only when logged in · tabs: Home, Browse, Ideas, Messages (unread badge), Profile · active-tab indicator line at top |
+| `app/(app)/layout.tsx` | Client component · listens to sidebar-toggle event · shifts content left margin (pl-60 expanded / pl-20 collapsed) · pb-20 on mobile for bottom nav clearance |
 | `RichTextEditor` (in dashboard) | Tiptap: bold/italic/lists/blockquotes/headings + AI polish button |
 | `VideoEmbed` | YouTube/Vimeo iframe from URL |
 | `ReviewForm` | 5-star picker + textarea, create + edit mode |
@@ -277,6 +278,8 @@
 
 ### Frontend (criticast-frontend)
 ```
+84793e0 feat: add bottom tab bar for mobile navigation (Home/Browse/Ideas/Messages/Profile)
+44ba506 feat: FOLLOWED notification click navigates to follower profile
 e8d5a57 feat: redesign profile page — Medium-style two-column layout with sidebar
 315f6b8 feat: clickable followers/following counts on profile with expandable list
 807befb feat: show shortlisted-by producers on idea page for creator
@@ -305,6 +308,7 @@ c343a31 feat: show truncation gate on idea page for unauthenticated visitors
 
 ### Backend (criticast-backend)
 ```
+4dee140 feat: add actorId to notifications — FOLLOWED notification navigates to follower profile
 a654b2f feat: add GET /users/{id}/followers and /following endpoints
 e874db0 feat: reveal producer name on shortlist — notification + /shortlists/idea/{id}/producers endpoint
 4cab329 docs: update PROGRESS.md with sidebar, notification types, UI changes
