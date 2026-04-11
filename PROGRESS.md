@@ -136,6 +136,9 @@
 - `GET /conversations/{id}/messages` — get thread, marks incoming messages as read
 - `GET /unread-count` — total unread message count across all conversations
 
+### Stats `/api/stats`
+- `GET /` — public: returns `{ publishedIdeas, totalReviews }` — used by landing page live stat line
+
 ### Notifications `/api/notifications`
 - `GET /` — list all notifications for current user (authenticated)
 - `GET /unread-count` — count of unread notifications
@@ -164,7 +167,7 @@
 
 | Route | Page | What it does |
 |---|---|---|
-| `/` | Home | Marketing landing: hero (badge + headline + dual CTA) · stats bar · how-it-works (3 steps) · audience split (creators vs producers) · final CTA section. Auth-aware redirect to /feed if logged in. |
+| `/` | Home | Marketing landing: hero + 4 category pills (Content/Business/Product/Creative) + dual CTA (Get started free / Explore ideas) + live stat line (X ideas published · Y reviews written from GET /api/stats). Auth-aware redirect to /feed if logged in. |
 | `/login` | Login | Email/password + Google + GitHub + Facebook + X (Twitter) OAuth buttons |
 | `/register` | Register | Signup with role selection (VIEWER or CREATOR only — Producer excluded from self-signup) |
 | `/auth/callback` | CallbackContent | Reads token/refreshToken/userId/isNewUser from URL params → stores in localStorage → routes to /onboarding if isNewUser=true, else /feed |
@@ -291,7 +294,7 @@
 
 ### Frontend (criticast-frontend)
 ```
-(latest) feat: redesign landing page — stats bar, how-it-works, creator/producer audience sections
+52fcdc0 feat: landing page — category pills, dual CTA, live stats from API
 6655461 fix: remove poster box from idea cards — clean list layout
 b573210 fix: remove All tab from Discover — 4 category tabs only
 c1b841f fix: favicon fills full canvas at 512x512 — fixes tiny logo in Google search
@@ -328,6 +331,7 @@ c343a31 feat: show truncation gate on idea page for unauthenticated visitors
 
 ### Backend (criticast-backend)
 ```
+da4e92c feat: add public GET /api/stats endpoint — publishedIdeas + totalReviews counts
 1abdb3a feat: composite feed_score ranking algorithm
 205241e feat: admin delete user — cascades refresh tokens, reviews, ideas, and all relations
 18d1e2e feat: profile picture upload — bytea storage, upload/delete/serve endpoints
