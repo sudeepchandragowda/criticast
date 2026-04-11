@@ -46,6 +46,8 @@
 | V13 | Add view_count column to ideas (default 0) |
 | V14 | Add conversations + messages tables (direct messaging) |
 | V15 | Add bio + social URL columns to users + follows table |
+| V16 | Add actor_id column to notifications |
+| V17 | Add avatar BYTEA + avatar_content_type VARCHAR(50) to users |
 
 ---
 
@@ -84,6 +86,9 @@
 - `GET /{id}/ideas` — public, paginated list of creator's published ideas
 - `GET /{id}/followers` — public, list of {id, name} of all followers
 - `GET /{id}/following` — public, list of {id, name} of everyone the user follows
+- `POST /me/avatar` — upload profile picture (image/*, max 5MB, multipart)
+- `DELETE /me/avatar` — remove profile picture
+- `GET /{id}/avatar` — serve avatar bytes with content-type (public, 24h cache)
 - `GET /` — ADMIN only: list all users
 - `GET /{id}` — ADMIN only: get user by ID
 - `PATCH /{id}/role` — ADMIN only: assign any role including ADMIN
@@ -167,7 +172,7 @@
 | `/messages` | Messages | List of conversations with other-party name, idea title, last message, unread badge |
 | `/messages/[id]` | Conversation | Chat thread: bubbles (mine right, theirs left), auto-scroll, send form |
 | `/profile/[id]` | User Profile | Medium-style two-column layout. Left: large name heading + rich idea cards (excerpt, time ago, rating, views). Right sidebar: sticky — avatar, name, follower/following counts (clickable → modal), bio, social links, Follow/Edit button, following preview. Modal shows full follower/following list with profile links. |
-| `/settings` | Settings | Update name · bio · social links (website/YouTube/Instagram/Facebook/X) · self-service role change |
+| `/settings` | Settings | Update name · bio · social links (website/YouTube/Instagram/Facebook/X) · self-service role change · profile picture upload/remove |
 | `/admin` | Admin panel | ADMIN only: user list with search + inline role dropdown to assign any role |
 | `/discover` | Discover | Browse/explore page (public) |
 | `/about` | Mission | Primary mission page — linked as "Mission" in navbar and "About" in footer |
@@ -190,7 +195,8 @@
 
 | Component | Purpose |
 |---|---|
-| `components/Navbar.tsx` | Sticky · auth-aware · notification bell with unread count badge · messages icon with unread badge · mobile hamburger (unauthenticated users only — auth users use bottom nav) · sidebar toggle button (≡) next to wordmark (desktop, logged-in only) |
+| `components/Navbar.tsx` | Sticky · auth-aware · notification bell with unread count badge · messages icon with unread badge · mobile hamburger (unauthenticated users only — auth users use bottom nav) · sidebar toggle button (≡) next to wordmark (desktop, logged-in only) · avatar dropdown (Medium-style) with profile/settings/help/admin links and masked email |
+| `components/Avatar.tsx` | Reusable avatar: shows uploaded photo (GET /{id}/avatar) or initials fallback in gray-900 circle. Size prop controls dimensions. |
 | `components/AppSidebar.tsx` | Fixed sidebar (doesn't scroll with page) · collapse/expand via navbar toggle · state persisted in localStorage · nav items: Home, My ideas, Browse, Shortlist (producer), Profile, Settings · user avatar + name at bottom · category filter on /feed when expanded · desktop-only (md:flex) |
 | `components/BottomNav.tsx` | Mobile-only (md:hidden) fixed bottom tab bar · shown only when logged in · tabs: Home, Browse, Ideas, Messages (unread badge), Profile · active-tab indicator line at top |
 | `app/(app)/layout.tsx` | Client component · listens to sidebar-toggle event · shifts content left margin (pl-60 expanded / pl-20 collapsed) · pb-20 on mobile for bottom nav clearance |
@@ -205,7 +211,7 @@
 
 ## FRONTEND — All API Functions (`lib/api.ts`)
 
-`getTopIdeas` · `getIdeaById` · `getIdeasByGenre` · `login` · `register` · `getMe` · `getMyIdeas` · `createIdea` · `updateIdea` · `publishIdea` · `addShortlist` · `removeShortlist` · `checkShortlist` · `getMyShortlists` · `getIdeaShortlisters` · `deleteIdea` · `browseIdeas` · `getNotifications` · `getUnreadCount` · `markAllNotificationsRead` · `adminGetAllUsers` · `adminSetRole` · `assistWriting` · `getUserFollowers` · `getUserFollowing`
+`getTopIdeas` · `getIdeaById` · `getIdeasByGenre` · `login` · `register` · `getMe` · `getMyIdeas` · `createIdea` · `updateIdea` · `publishIdea` · `addShortlist` · `removeShortlist` · `checkShortlist` · `getMyShortlists` · `getIdeaShortlisters` · `deleteIdea` · `browseIdeas` · `getFollowingFeed` · `getNotifications` · `getUnreadCount` · `markAllNotificationsRead` · `avatarUrl` · `uploadAvatar` · `deleteAvatar` · `getUserProfile` · `updateProfile` · `followUser` · `unfollowUser` · `checkFollowStatus` · `getUserFollowers` · `getUserFollowing` · `startOrGetConversation` · `getConversations` · `getMessageThread` · `sendMessage` · `getMessageUnreadCount` · `adminGetAllUsers` · `adminSetRole` · `assistWriting`
 
 ---
 
@@ -278,6 +284,7 @@
 
 ### Frontend (criticast-frontend)
 ```
+aec6c24 feat: profile picture upload with avatar display everywhere
 84793e0 feat: add bottom tab bar for mobile navigation (Home/Browse/Ideas/Messages/Profile)
 44ba506 feat: FOLLOWED notification click navigates to follower profile
 e8d5a57 feat: redesign profile page — Medium-style two-column layout with sidebar
@@ -308,6 +315,7 @@ c343a31 feat: show truncation gate on idea page for unauthenticated visitors
 
 ### Backend (criticast-backend)
 ```
+18d1e2e feat: profile picture upload — bytea storage, upload/delete/serve endpoints
 4dee140 feat: add actorId to notifications — FOLLOWED notification navigates to follower profile
 a654b2f feat: add GET /users/{id}/followers and /following endpoints
 e874db0 feat: reveal producer name on shortlist — notification + /shortlists/idea/{id}/producers endpoint
