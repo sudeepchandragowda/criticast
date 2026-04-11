@@ -27,7 +27,7 @@
 
 ---
 
-## DATABASE — Flyway Migrations (12 total)
+## DATABASE — Flyway Migrations (18 total)
 
 | Migration | What it does |
 |---|---|
@@ -48,6 +48,7 @@
 | V15 | Add bio + social URL columns to users + follows table |
 | V16 | Add actor_id column to notifications |
 | V17 | Add avatar BYTEA + avatar_content_type VARCHAR(50) to users |
+| V18 | Add feed_score DOUBLE, last_reviewed_at TIMESTAMP, shortlist_count INT to ideas + index on feed_score |
 
 ---
 
@@ -92,6 +93,7 @@
 - `GET /` — ADMIN only: list all users
 - `GET /{id}` — ADMIN only: get user by ID
 - `PATCH /{id}/role` — ADMIN only: assign any role including ADMIN
+- `DELETE /{id}` — ADMIN only: delete user + cascade (refresh tokens, reviews, ideas, follows, conversations)
 
 ### Ideas `/api/ideas`
 - `POST /` — create DRAFT (CREATOR · PRODUCER · ADMIN)
@@ -102,7 +104,8 @@
 - `GET /` — browse published: params: search · genre · category · page · size (public)
 - `GET /{id}` — single idea; unauthenticated users get description truncated at 300 chars
 - `GET /genre/{genre}` — filter by genre (public)
-- `GET /top` — by avgRating DESC (public)
+- `GET /top` — by feed_score DESC (public)
+- `GET /following` — published ideas from creators the user follows, sorted by feed_score (authenticated)
 - `GET /recommendations` — AI-personalized recommendations based on review history (authenticated)
 - `GET /{id}/reviews/summary` — rating breakdown (public)
 - `POST /{id}/reviews` — upsert review, no self-review, recalculates avgRating (authenticated)
@@ -152,6 +155,7 @@
 | `service/AiInsightService.java` | Calls Claude API to generate insights; caches result; stale detection |
 | `service/AiRecommendationService.java` | AI-personalized idea recommendations |
 | `service/AiWritingAssistantService.java` | AI polish endpoint for Tiptap editor |
+| `service/FeedScoreService.java` | Composite ranking: bayesian_avg × log(engagement) × freshness + producer_signal + velocity. Triggered on review/shortlist events. Nightly @Scheduled decay at 03:00. |
 | `config/FlywayConfig.java` | Explicit Flyway config (auto-config disabled) |
 
 ---
@@ -173,8 +177,9 @@
 | `/messages/[id]` | Conversation | Chat thread: bubbles (mine right, theirs left), auto-scroll, send form |
 | `/profile/[id]` | User Profile | Medium-style two-column layout. Left: large name heading + rich idea cards (excerpt, time ago, rating, views). Right sidebar: sticky — avatar, name, follower/following counts (clickable → modal), bio, social links, Follow/Edit button, following preview. Modal shows full follower/following list with profile links. |
 | `/settings` | Settings | Update name · bio · social links (website/YouTube/Instagram/Facebook/X) · self-service role change · profile picture upload/remove |
-| `/admin` | Admin panel | ADMIN only: user list with search + inline role dropdown to assign any role |
-| `/discover` | Discover | Browse/explore page (public) |
+| `/admin` | Admin panel | ADMIN only: user list with search + inline role dropdown + delete user button (with confirmation) |
+| `/browse` | Discover | Search + 4 category tabs (Content/Business/Product/Creative, no All tab) + genre chips (Content only) + feed_score sorted results |
+| `/discover` | — | Redirects to /browse |
 | `/about` | Mission | Primary mission page — linked as "Mission" in navbar and "About" in footer |
 | `/mission` | — | Redirects to /about |
 | `/terms` | Terms of Use | Usage rules, content ownership, AI disclaimer, liability |
@@ -197,21 +202,21 @@
 |---|---|
 | `components/Navbar.tsx` | Sticky · auth-aware · notification bell with unread count badge · messages icon with unread badge · mobile hamburger (unauthenticated users only — auth users use bottom nav) · sidebar toggle button (≡) next to wordmark (desktop, logged-in only) · avatar dropdown (Medium-style) with profile/settings/help/admin links and masked email |
 | `components/Avatar.tsx` | Reusable avatar: shows uploaded photo (GET /{id}/avatar) or initials fallback in gray-900 circle. Size prop controls dimensions. |
-| `components/AppSidebar.tsx` | Fixed sidebar (doesn't scroll with page) · collapse/expand via navbar toggle · state persisted in localStorage · nav items: Home, My ideas, Browse, Shortlist (producer), Profile, Settings · user avatar + name at bottom · category filter on /feed when expanded · desktop-only (md:flex) |
+| `components/AppSidebar.tsx` | Fixed sidebar (doesn't scroll with page) · collapse/expand via navbar toggle · state persisted in localStorage · nav items: Home, My ideas, Discover, Profile, Settings · user avatar + name at bottom · category filter on /feed when expanded · desktop-only (md:flex) |
 | `components/BottomNav.tsx` | Mobile-only (md:hidden) fixed bottom tab bar · shown only when logged in · tabs: Home, Browse, Ideas, Messages (unread badge), Profile · active-tab indicator line at top |
 | `app/(app)/layout.tsx` | Client component · listens to sidebar-toggle event · shifts content left margin (pl-60 expanded / pl-20 collapsed) · pb-20 on mobile for bottom nav clearance |
 | `RichTextEditor` (in dashboard) | Tiptap: bold/italic/lists/blockquotes/headings + AI polish button |
 | `VideoEmbed` | YouTube/Vimeo iframe from URL |
 | `ReviewForm` | 5-star picker + textarea, create + edit mode |
-| `IdeaCard` | Title · creator · category badge (color-coded) · genre · star rating · review count |
+| `IdeaCard` | Clean list layout: creator avatar · title · excerpt · genre/category badge · star rating + review count. No poster box. |
 | `IdeaActions` | Edit button (creator/admin) · shortlist toggle (producer/admin) |
-| `BrowseContent` | Search + genre filters + load-more pagination |
+| `BrowseContent` | Search bar · 4 category underline tabs · genre chips (Content only) · feed_score sorted results · load-more |
 
 ---
 
 ## FRONTEND — All API Functions (`lib/api.ts`)
 
-`getTopIdeas` · `getIdeaById` · `getIdeasByGenre` · `login` · `register` · `getMe` · `getMyIdeas` · `createIdea` · `updateIdea` · `publishIdea` · `addShortlist` · `removeShortlist` · `checkShortlist` · `getMyShortlists` · `getIdeaShortlisters` · `deleteIdea` · `browseIdeas` · `getFollowingFeed` · `getNotifications` · `getUnreadCount` · `markAllNotificationsRead` · `avatarUrl` · `uploadAvatar` · `deleteAvatar` · `getUserProfile` · `updateProfile` · `followUser` · `unfollowUser` · `checkFollowStatus` · `getUserFollowers` · `getUserFollowing` · `startOrGetConversation` · `getConversations` · `getMessageThread` · `sendMessage` · `getMessageUnreadCount` · `adminGetAllUsers` · `adminSetRole` · `assistWriting`
+`getTopIdeas` · `getIdeaById` · `getIdeasByGenre` · `login` · `register` · `getMe` · `getMyIdeas` · `createIdea` · `updateIdea` · `publishIdea` · `addShortlist` · `removeShortlist` · `checkShortlist` · `getMyShortlists` · `getIdeaShortlisters` · `deleteIdea` · `browseIdeas` · `getFollowingFeed` · `getNotifications` · `getUnreadCount` · `markAllNotificationsRead` · `avatarUrl` · `uploadAvatar` · `deleteAvatar` · `getUserProfile` · `updateProfile` · `followUser` · `unfollowUser` · `checkFollowStatus` · `getUserFollowers` · `getUserFollowing` · `startOrGetConversation` · `getConversations` · `getMessageThread` · `sendMessage` · `getMessageUnreadCount` · `adminGetAllUsers` · `adminSetRole` · `adminDeleteUser` · `assistWriting`
 
 ---
 
@@ -270,7 +275,9 @@
 | ~~Follow creators~~ | ✅ Done | Follow entity, V15 migration, FollowService + FollowController. Publish notifies followers (NEW_IDEA). Frontend: follow/unfollow on profile page. |
 | ~~User profiles~~ | ✅ Done | Bio + social links (website/YouTube/Instagram/Facebook/X) on users. GET /api/users/{id}/profile public. /profile/[id] page. Settings extended with bio + socials. Creator name on idea page links to profile. |
 | Producer role via self-signup | Decided: blocked | Producer is excluded from register page intentionally. Users must upgrade via Settings after registering. |
-| Admin panel — more features | Low | Current admin panel: user list + role assignment. Could add: idea moderation, delete any idea. |
+| ~~Admin delete user~~ | ✅ Done | Trash icon per row with confirmation. Cascades: refresh tokens → reviews → ideas → user (DB cascades rest). Cannot delete own account. |
+| ~~Feed score ranking~~ | ✅ Done | Composite score: bayesian_avg × log(engagement) × freshness + producer_signal + velocity. V18 migration. Nightly decay job at 03:00. |
+| Admin panel — idea moderation | Low | Could add: delete any idea, flag/hide ideas. |
 | Video/script file upload | Low | Currently only YouTube/Vimeo URLs supported. No file upload. |
 | AI idea strength score | Low | AI-generated 1–10 score on idea cards based on reviews + sentiment. |
 | Custom producer collections | Low | Multiple shortlists/collections per producer. Currently one global shortlist per producer. |
@@ -284,6 +291,11 @@
 
 ### Frontend (criticast-frontend)
 ```
+6655461 fix: remove poster box from idea cards — clean list layout
+b573210 fix: remove All tab from Discover — 4 category tabs only
+c1b841f fix: favicon fills full canvas at 512x512 — fixes tiny logo in Google search
+35ea72c fix: remove duplicate Shortlist sidebar item; redesign Discover page filters
+7a68026 feat: admin delete user button with confirmation dialog
 aec6c24 feat: profile picture upload with avatar display everywhere
 84793e0 feat: add bottom tab bar for mobile navigation (Home/Browse/Ideas/Messages/Profile)
 44ba506 feat: FOLLOWED notification click navigates to follower profile
@@ -315,6 +327,8 @@ c343a31 feat: show truncation gate on idea page for unauthenticated visitors
 
 ### Backend (criticast-backend)
 ```
+1abdb3a feat: composite feed_score ranking algorithm
+205241e feat: admin delete user — cascades refresh tokens, reviews, ideas, and all relations
 18d1e2e feat: profile picture upload — bytea storage, upload/delete/serve endpoints
 4dee140 feat: add actorId to notifications — FOLLOWED notification navigates to follower profile
 a654b2f feat: add GET /users/{id}/followers and /following endpoints
