@@ -138,6 +138,8 @@ public interface IdeaRepository extends JpaRepository<Idea, Long> {
     // All published ideas — used by nightly score decay job
     List<Idea> findAllByStatus(IdeaStatus status);
 
+    long countByStatus(IdeaStatus status);
+
     // Fallback recommendations when user has no review history
     @EntityGraph(attributePaths = "creator")
     @Query("""
