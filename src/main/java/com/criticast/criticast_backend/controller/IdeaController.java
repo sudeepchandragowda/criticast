@@ -154,6 +154,18 @@ public class IdeaController {
         return ResponseEntity.ok(aiRecommendationService.getRecommendations(auth.getName()));
     }
 
+    // Following feed: published ideas from creators the current user follows
+    @GetMapping("/following")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Page<IdeaResponseDto>> getFollowingFeed(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            Authentication auth
+    ) {
+        return ResponseEntity.ok(
+                ideaService.getFollowingFeed(auth.getName(), page, size).map(this::toDtoWithAnalytics));
+    }
+
     @GetMapping("/{ideaId}/reviews/summary")
     public ResponseEntity<ReviewSummaryDto> getReviewSummary(@PathVariable Long ideaId) {
         return ResponseEntity.ok(reviewService.getReviewSummary(ideaId));

@@ -193,6 +193,19 @@ public class IdeaService {
                 IdeaStatus.PUBLISHED, preferredGenres, user.getId(), pageable);
     }
 
+    @Transactional(readOnly = true)
+    public Page<Idea> getFollowingFeed(String email, int page, int size) {
+        User user = getUser(email);
+        List<Long> creatorIds = followRepository.findByFollowerId(user.getId())
+                .stream()
+                .map(f -> f.getCreator().getId())
+                .toList();
+        if (creatorIds.isEmpty()) {
+            return Page.empty(pageable(page, size));
+        }
+        return ideaRepository.findByCreatorIdsAndStatus(creatorIds, IdeaStatus.PUBLISHED, pageable(page, size));
+    }
+
     // --- helpers ---
 
     private Idea loadWithCreator(Long ideaId) {

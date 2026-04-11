@@ -104,6 +104,20 @@ public interface IdeaRepository extends JpaRepository<Idea, Long> {
             Pageable pageable
     );
 
+    // Following feed: published ideas from creators the user follows
+    @EntityGraph(attributePaths = "creator")
+    @Query("""
+            SELECT i FROM Idea i
+            WHERE i.status = :status
+            AND i.creator.id IN :creatorIds
+            ORDER BY i.createdAt DESC
+            """)
+    Page<Idea> findByCreatorIdsAndStatus(
+            @Param("creatorIds") List<Long> creatorIds,
+            @Param("status") IdeaStatus status,
+            Pageable pageable
+    );
+
     // Fallback recommendations when user has no review history
     @EntityGraph(attributePaths = "creator")
     @Query("""
