@@ -164,7 +164,7 @@
 
 | Route | Page | What it does |
 |---|---|---|
-| `/` | Home | Marketing landing: hero + explore CTA. Auth-aware. No scroll. |
+| `/` | Home | Marketing landing: hero (badge + headline + dual CTA) · stats bar · how-it-works (3 steps) · audience split (creators vs producers) · final CTA section. Auth-aware redirect to /feed if logged in. |
 | `/login` | Login | Email/password + Google + GitHub + Facebook + X (Twitter) OAuth buttons |
 | `/register` | Register | Signup with role selection (VIEWER or CREATOR only — Producer excluded from self-signup) |
 | `/auth/callback` | CallbackContent | Reads token/refreshToken/userId/isNewUser from URL params → stores in localStorage → routes to /onboarding if isNewUser=true, else /feed |
@@ -291,6 +291,7 @@
 
 ### Frontend (criticast-frontend)
 ```
+(latest) feat: redesign landing page — stats bar, how-it-works, creator/producer audience sections
 6655461 fix: remove poster box from idea cards — clean list layout
 b573210 fix: remove All tab from Discover — 4 category tabs only
 c1b841f fix: favicon fills full canvas at 512x512 — fixes tiny logo in Google search
