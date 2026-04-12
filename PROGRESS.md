@@ -31,6 +31,7 @@
 
 | Migration | What it does |
 |---|---|
+| V19 | Add strength_score INT to ai_insights |
 | V1 | Init schema: users, ideas, reviews, ai_insights, refresh_tokens |
 | V2 | Refresh tokens cascade delete |
 | V3 | Cascade + indexes |
@@ -123,7 +124,7 @@
 - `GET /idea/{ideaId}/producers` — list of {id, name} of producers who shortlisted this idea (creator or ADMIN only, 403 otherwise)
 
 ### AI `/api/ideas/{id}/insights` and `/api/ai`
-- `POST /api/ideas/{id}/insights` — generate: summary · sentiment JSON · keyThemes JSON · producerRecommendation (Claude claude-sonnet-4-6)
+- `POST /api/ideas/{id}/insights` — generate: summary · sentiment JSON · keyThemes JSON · producerRecommendation · strengthScore 1–10 (Claude claude-sonnet-4-6)
 - `GET /api/ideas/{id}/insights` — cached; `isStale=true` if new reviews since last generation
 - `POST /api/ai/assist` — AI writing assistant: polish HTML pitch text (no auth required)
 
@@ -267,7 +268,7 @@
 
 ## KNOWN ISSUES / TYPE INCONSISTENCIES
 
-- `types/index.ts` — `Idea.status` is typed as `string` with a comment mentioning SHORTLISTED. Should be `"DRAFT" | "PUBLISHED"`.
+- ~~`types/index.ts` — `Idea.status` typed as `string`~~ — fixed: now `"DRAFT" | "PUBLISHED"`. `AiInsight` interface added.
 
 ---
 
@@ -285,7 +286,7 @@
 | ~~Feed score ranking~~ | ✅ Done | Composite score: bayesian_avg × log(engagement) × freshness + producer_signal + velocity. V18 migration. Nightly decay job at 03:00. |
 | ~~Admin panel — idea moderation~~ | ✅ Done | Ideas tab in admin panel: list all ideas (any status), search by title, delete any idea (DRAFT or PUBLISHED). Backend: GET /api/ideas/admin/all (ADMIN only) + admin bypasses DRAFT-only restriction on delete. |
 | Video/script file upload | Low | Currently only YouTube/Vimeo URLs supported. No file upload. |
-| AI idea strength score | Low | AI-generated 1–10 score on idea cards based on reviews + sentiment. |
+| ~~AI idea strength score~~ | ✅ Done | AI-generated 1–10 score added to insights generation prompt. Stored in ai_insights.strength_score (V19 migration). Shown as a color-coded badge (green ≥8, yellow ≥5, red <5) in the AI Insights section on idea pages. Null-safe for old insights generated before V19. |
 | Custom producer collections | Low | Multiple shortlists/collections per producer. Currently one global shortlist per producer. |
 | Custom email inbox | Low (infra) | Set up hello@criticast.com or contact@criticast.com. Domain is on Squarespace. Plan: ImprovMX free tier (forwards to personal Gmail) → upgrade to Google Workspace later. Zoho free plan no longer available. |
 | Activate Facebook OAuth | Todo (infra) | Code is built. Need to: create app at developers.facebook.com → add Facebook Login product → set redirect URI: https://api.criticast.com/login/oauth2/code/facebook → add FACEBOOK_CLIENT_ID + FACEBOOK_CLIENT_SECRET to Render env vars. |
@@ -297,6 +298,7 @@
 
 ### Frontend (criticast-frontend)
 ```
+3c21fab feat: show AI strength score badge on idea page + typed AiInsight + fix Idea.status type
 753fb08 feat: admin idea moderation tab — list all ideas, search by title, delete any status
 52fcdc0 feat: landing page — category pills, dual CTA, live stats from API
 6655461 fix: remove poster box from idea cards — clean list layout
@@ -335,6 +337,7 @@ c343a31 feat: show truncation gate on idea page for unauthenticated visitors
 
 ### Backend (criticast-backend)
 ```
+58ccec6 feat: AI strength score (1–10) on idea insights — V19 migration, updated prompt, entity, and DTO
 e9a7d64 feat: admin idea moderation — GET /api/ideas/admin/all + admin can delete published ideas
 da4e92c feat: add public GET /api/stats endpoint — publishedIdeas + totalReviews counts
 1abdb3a feat: composite feed_score ranking algorithm
