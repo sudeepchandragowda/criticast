@@ -95,6 +95,9 @@
 - `PATCH /{id}/role` — ADMIN only: assign any role including ADMIN
 - `DELETE /{id}` — ADMIN only: delete user + cascade (refresh tokens, reviews, ideas, follows, conversations)
 
+### Ideas — admin-only
+- `GET /api/ideas/admin/all` — ADMIN only: all ideas (any status), optional `search` param, paginated
+
 ### Ideas `/api/ideas`
 - `POST /` — create DRAFT (CREATOR · PRODUCER · ADMIN)
 - `PUT /{id}` — update idea (owner or ADMIN, works on published too)
@@ -137,7 +140,7 @@
 - `GET /unread-count` — total unread message count across all conversations
 
 ### Stats `/api/stats`
-- `GET /` — public: returns `{ publishedIdeas, totalReviews }` — used by landing page live stat line
+- `GET /` — public: returns `{ publishedIdeas, totalReviews }`
 
 ### Notifications `/api/notifications`
 - `GET /` — list all notifications for current user (authenticated)
@@ -180,7 +183,7 @@
 | `/messages/[id]` | Conversation | Chat thread: bubbles (mine right, theirs left), auto-scroll, send form |
 | `/profile/[id]` | User Profile | Medium-style two-column layout. Left: large name heading + rich idea cards (excerpt, time ago, rating, views). Right sidebar: sticky — avatar, name, follower/following counts (clickable → modal), bio, social links, Follow/Edit button, following preview. Modal shows full follower/following list with profile links. |
 | `/settings` | Settings | Update name · bio · social links (website/YouTube/Instagram/Facebook/X) · self-service role change · profile picture upload/remove |
-| `/admin` | Admin panel | ADMIN only: user list with search + inline role dropdown + delete user button (with confirmation) |
+| `/admin` | Admin panel | ADMIN only: two tabs — Users (search, role change, delete) + Ideas (search by title, status badge, delete any idea including published) |
 | `/browse` | Discover | Search + 4 category tabs (Content/Business/Product/Creative, no All tab) + genre chips (Content only) + feed_score sorted results |
 | `/discover` | — | Redirects to /browse |
 | `/about` | Mission | Primary mission page — linked as "Mission" in navbar and "About" in footer |
@@ -280,7 +283,7 @@
 | Producer role via self-signup | Decided: blocked | Producer is excluded from register page intentionally. Users must upgrade via Settings after registering. |
 | ~~Admin delete user~~ | ✅ Done | Trash icon per row with confirmation. Cascades: refresh tokens → reviews → ideas → user (DB cascades rest). Cannot delete own account. |
 | ~~Feed score ranking~~ | ✅ Done | Composite score: bayesian_avg × log(engagement) × freshness + producer_signal + velocity. V18 migration. Nightly decay job at 03:00. |
-| Admin panel — idea moderation | Low | Could add: delete any idea, flag/hide ideas. |
+| ~~Admin panel — idea moderation~~ | ✅ Done | Ideas tab in admin panel: list all ideas (any status), search by title, delete any idea (DRAFT or PUBLISHED). Backend: GET /api/ideas/admin/all (ADMIN only) + admin bypasses DRAFT-only restriction on delete. |
 | Video/script file upload | Low | Currently only YouTube/Vimeo URLs supported. No file upload. |
 | AI idea strength score | Low | AI-generated 1–10 score on idea cards based on reviews + sentiment. |
 | Custom producer collections | Low | Multiple shortlists/collections per producer. Currently one global shortlist per producer. |
@@ -294,6 +297,7 @@
 
 ### Frontend (criticast-frontend)
 ```
+753fb08 feat: admin idea moderation tab — list all ideas, search by title, delete any status
 52fcdc0 feat: landing page — category pills, dual CTA, live stats from API
 6655461 fix: remove poster box from idea cards — clean list layout
 b573210 fix: remove All tab from Discover — 4 category tabs only
@@ -331,6 +335,7 @@ c343a31 feat: show truncation gate on idea page for unauthenticated visitors
 
 ### Backend (criticast-backend)
 ```
+e9a7d64 feat: admin idea moderation — GET /api/ideas/admin/all + admin can delete published ideas
 da4e92c feat: add public GET /api/stats endpoint — publishedIdeas + totalReviews counts
 1abdb3a feat: composite feed_score ranking algorithm
 205241e feat: admin delete user — cascades refresh tokens, reviews, ideas, and all relations
