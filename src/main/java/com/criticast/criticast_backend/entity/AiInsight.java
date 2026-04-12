@@ -32,6 +32,10 @@ public class AiInsight {
     @Column(columnDefinition = "TEXT")
     private String producerRecommendation;
 
+    // 1–10 AI-generated score based on reviews and sentiment
+    @Column
+    private Integer strengthScore;
+
     @Column(nullable = false)
     private int reviewsCountAtGeneration;
 

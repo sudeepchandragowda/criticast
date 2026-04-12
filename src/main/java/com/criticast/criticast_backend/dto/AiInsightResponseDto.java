@@ -8,6 +8,7 @@ public record AiInsightResponseDto(
         SentimentDto sentiment,
         java.util.List<String> keyThemes,
         String producerRecommendation,
+        Integer strengthScore,    // 1–10 AI-generated score; null for insights generated before V19
         int reviewsAnalyzed,
         boolean isStale,          // true if new reviews arrived after last generation
         LocalDateTime generatedAt

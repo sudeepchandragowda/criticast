@@ -112,9 +112,10 @@ public class AiInsightService {
                     "negative": <integer, % that are 1-2 stars>
                   },
                   "keyThemes": ["<theme 1>", "<theme 2>", "<theme 3 (3–6 themes)>"],
-                  "producerRecommendation": "<1-2 sentences on commercial viability based on reviews>"
+                  "producerRecommendation": "<1-2 sentences on commercial viability based on reviews>",
+                  "strengthScore": <integer 1–10: overall idea strength based on reviewer enthusiasm, originality, and commercial viability>
                 }
-                Rules: sentiment integers must sum to 100. keyThemes should be concise phrases.
+                Rules: sentiment integers must sum to 100. keyThemes should be concise phrases. strengthScore must be an integer between 1 and 10 inclusive.
                 """);
 
         return sb.toString();
@@ -160,6 +161,8 @@ public class AiInsightService {
             String keyThemesJson = objectMapper.writeValueAsString(node.get("keyThemes"));
             String producerRec = Optional.ofNullable(node.get("producerRecommendation"))
                     .map(JsonNode::asText).orElse("");
+            Integer strengthScore = Optional.ofNullable(node.get("strengthScore"))
+                    .map(n -> Math.min(10, Math.max(1, n.asInt()))).orElse(null);
 
             // Upsert — one insight per idea
             AiInsight insight = aiInsightRepository.findByIdeaId(idea.getId())
@@ -170,6 +173,7 @@ public class AiInsightService {
             insight.setSentimentJson(sentimentJson);
             insight.setKeyThemesJson(keyThemesJson);
             insight.setProducerRecommendation(producerRec);
+            insight.setStrengthScore(strengthScore);
             insight.setReviewsCountAtGeneration(reviewCount);
             insight.setGeneratedAt(LocalDateTime.now());
 
@@ -201,6 +205,7 @@ public class AiInsightService {
                     sentiment,
                     themes,
                     insight.getProducerRecommendation(),
+                    insight.getStrengthScore(),
                     insight.getReviewsCountAtGeneration(),
                     isStale,
                     insight.getGeneratedAt()
