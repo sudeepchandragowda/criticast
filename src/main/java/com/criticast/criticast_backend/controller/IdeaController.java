@@ -88,6 +88,17 @@ public class IdeaController {
         return ResponseEntity.noContent().build();
     }
 
+    // Admin — all ideas (any status), searchable
+    @GetMapping("/admin/all")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Page<IdeaResponseDto>> adminGetAllIdeas(
+            @RequestParam(required = false) String search,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
+    ) {
+        return ResponseEntity.ok(ideaService.getAllForAdmin(search, page, size).map(this::toDto));
+    }
+
     // My ideas — all ideas (including drafts) for the authenticated user
     @GetMapping("/my")
     public ResponseEntity<Page<IdeaResponseDto>> getMyIdeas(

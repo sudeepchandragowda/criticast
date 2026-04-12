@@ -140,6 +140,12 @@ public interface IdeaRepository extends JpaRepository<Idea, Long> {
 
     long countByStatus(IdeaStatus status);
 
+    @EntityGraph(attributePaths = "creator")
+    Page<Idea> findAllByOrderByCreatedAtDesc(Pageable pageable);
+
+    @EntityGraph(attributePaths = "creator")
+    Page<Idea> findByTitleContainingIgnoreCase(String title, Pageable pageable);
+
     // Fallback recommendations when user has no review history
     @EntityGraph(attributePaths = "creator")
     @Query("""

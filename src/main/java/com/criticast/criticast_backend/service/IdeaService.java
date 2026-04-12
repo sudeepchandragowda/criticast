@@ -113,13 +113,23 @@ public class IdeaService {
     @Transactional
     public void deleteIdea(Long ideaId, String requesterEmail) {
         Idea idea = loadWithCreator(ideaId);
+        User requester = getUser(requesterEmail);
         assertOwnerOrAdmin(idea, requesterEmail);
 
-        if (idea.getStatus() != IdeaStatus.DRAFT) {
+        boolean isAdmin = requester.getRole() == UserRole.ADMIN;
+        if (!isAdmin && idea.getStatus() != IdeaStatus.DRAFT) {
             throw new BadRequestException("Only DRAFT ideas can be deleted");
         }
 
         ideaRepository.delete(idea);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<Idea> getAllForAdmin(String search, int page, int size) {
+        if (search != null && !search.isBlank()) {
+            return ideaRepository.findByTitleContainingIgnoreCase(search.trim(), pageable(page, size));
+        }
+        return ideaRepository.findAllByOrderByCreatedAtDesc(pageable(page, size));
     }
 
     @Transactional(readOnly = true)
