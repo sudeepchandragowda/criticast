@@ -10,12 +10,53 @@
 
 | Item | Value |
 |---|---|
-| Backend URL | https://criticast-backend-pkm8.onrender.com (Render free tier, cold start ~30s) |
-| Frontend URL | https://www.criticast.com (Vercel) |
+| Backend URL | https://criticast-backend-pkm8.onrender.com (Render free tier, cold start ~30s) — being migrated to AWS |
+| Frontend URL | https://www.criticast.com (Vercel) — staying on Vercel |
 | Backend local | ~/Desktop/criticast-backend |
 | Frontend local | ~/Developer/criticast-frontend |
 | Backend repo | https://github.com/sudeepchandragowda/criticast |
 | Frontend repo | https://github.com/sudeepchandragowda/criticast-frontend |
+
+---
+
+## AWS MIGRATION — In Progress
+
+**Target architecture:** ECR → ECS Fargate → RDS PostgreSQL → ALB → Route53 (api.criticast.com)
+**Region:** ap-south-1 (Mumbai) — chosen for India/Karnataka target audience
+**Frontend:** Stays on Vercel
+
+### AWS Account
+| Item | Value |
+|---|---|
+| Account ID | 471112903118 |
+| Root email | (your personal email) |
+| IAM user | criticast-admin |
+| Region | ap-south-1 (Mumbai) |
+
+### IAM User (criticast-admin)
+- ✅ Created with console access + custom password
+- ✅ Policies attached: AmazonEC2FullAccess, AmazonRDSFullAccess, AmazonECS_FullAccess, AmazonEC2ContainerRegistryFullAccess, ElasticLoadBalancingFullAccess, CloudWatchFullAccessV2, IAMFullAccess
+- ✅ Access keys created + AWS CLI configured (`aws configure` done, region ap-south-1, output json)
+- ✅ CLI verified: `aws sts get-caller-identity` returns criticast-admin
+
+### ECR (Elastic Container Registry)
+- ✅ Repository created: `criticast-backend`
+- ✅ Repository URI: `471112903118.dkr.ecr.ap-south-1.amazonaws.com/criticast-backend`
+
+### Next Steps (in order)
+1. ⏳ Authenticate Docker to ECR + build + push image
+2. ⬜ Create RDS PostgreSQL instance (ap-south-1, db.t3.micro free tier)
+3. ⬜ Create ECS cluster + task definition + Fargate service
+4. ⬜ Create ALB + target group + listener
+5. ⬜ Point api.criticast.com → ALB (Route53 or Squarespace DNS)
+6. ⬜ Set all env vars in ECS task definition (SPRING_DATASOURCE_*, JWT_SECRET, ANTHROPIC_API_KEY, RESEND_API_KEY)
+7. ⬜ Verify backend live on AWS, then decommission Render
+
+### Pending (unrelated to AWS)
+- ⬜ Set ANTHROPIC_API_KEY on Render (current backend) — AI features silently broken without it
+- ⬜ Facebook OAuth credentials → Render/AWS env vars
+- ⬜ X (Twitter) OAuth credentials → Render/AWS env vars
+- ⬜ Custom email inbox hello@criticast.com (ImprovMX → Gmail forward)
 
 ---
 
