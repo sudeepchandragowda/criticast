@@ -31,3 +31,7 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### AWS — contains real credentials, never commit ###
+task-definition.json
+trust-policy.json
