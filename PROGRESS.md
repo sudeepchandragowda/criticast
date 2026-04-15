@@ -42,15 +42,27 @@
 ### ECR (Elastic Container Registry)
 - ✅ Repository created: `criticast-backend`
 - ✅ Repository URI: `471112903118.dkr.ecr.ap-south-1.amazonaws.com/criticast-backend`
+- ✅ Docker image built (multi-stage: Maven build → JRE runtime) and pushed to ECR
+- ✅ Image tag: `471112903118.dkr.ecr.ap-south-1.amazonaws.com/criticast-backend:latest`
+
+### RDS (PostgreSQL)
+- ✅ Instance created: `criticast-db`
+- ✅ Engine: PostgreSQL 16 · db.t3.micro · 20GB gp2 · ap-south-1
+- ✅ DB name: `criticastdb` · Master user: `criticast`
+- ✅ Status: `available`
+- ✅ Publicly accessible: true (will lock down via Security Group after ECS setup)
+- ⏳ Endpoint: run `aws rds describe-db-instances --db-instance-identifier criticast-db --query 'DBInstances[0].Endpoint.Address' --region ap-south-1` to retrieve
 
 ### Next Steps (in order)
-1. ⏳ Authenticate Docker to ECR + build + push image
-2. ⬜ Create RDS PostgreSQL instance (ap-south-1, db.t3.micro free tier)
-3. ⬜ Create ECS cluster + task definition + Fargate service
-4. ⬜ Create ALB + target group + listener
-5. ⬜ Point api.criticast.com → ALB (Route53 or Squarespace DNS)
-6. ⬜ Set all env vars in ECS task definition (SPRING_DATASOURCE_*, JWT_SECRET, ANTHROPIC_API_KEY, RESEND_API_KEY)
-7. ⬜ Verify backend live on AWS, then decommission Render
+1. ✅ Authenticate Docker to ECR + build + push image
+2. ✅ Create RDS PostgreSQL instance (ap-south-1, db.t3.micro)
+3. ⏳ Create ECS execution IAM role (needed by Fargate to pull ECR image + write CloudWatch logs)
+4. ⬜ Create ECS cluster + task definition + Fargate service
+5. ⬜ Create ALB + target group + listener
+6. ⬜ Point api.criticast.com → ALB (Route53 or Squarespace DNS)
+7. ⬜ Set all env vars in ECS task definition (SPRING_DATASOURCE_*, JWT_SECRET, ANTHROPIC_API_KEY, RESEND_API_KEY, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, RESEND_API_KEY, FRONTEND_URL)
+8. ⬜ Lock down RDS Security Group — only accept connections from ECS Security Group
+9. ⬜ Verify backend live on AWS, then decommission Render
 
 ### Pending (unrelated to AWS)
 - ⬜ Set ANTHROPIC_API_KEY on Render (current backend) — AI features silently broken without it
