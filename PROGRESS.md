@@ -53,16 +53,29 @@
 - ✅ Publicly accessible: true (will lock down via Security Group after ECS setup)
 - ⏳ Endpoint: run `aws rds describe-db-instances --db-instance-identifier criticast-db --query 'DBInstances[0].Endpoint.Address' --region ap-south-1` to retrieve
 
+### ECS Fargate
+- ✅ Execution role created: `ecsTaskExecutionRole` (ECR pull + CloudWatch logs)
+- ✅ Cluster created: `criticast-cluster`
+- ✅ Task definition registered: `criticast-backend:2` (cpu 512, memory 1024, port 8080)
+- ✅ Fargate service running: 1/1 tasks healthy
+- ✅ All 19 Flyway migrations applied on first boot
+- ✅ Verified: `curl http://13.200.19.239:8080/api/stats` returns `{"publishedIdeas":0,"totalReviews":0}`
+- Note: ECS public IP changes on every redeploy — ALB needed for stable URL
+
+### Security Groups
+- ECS SG: `sg-0507f685d7a6a8648` — inbound 8080 from 0.0.0.0/0, all outbound
+- RDS SG: `sg-03287c3846f296ea7` — inbound 5432 from ECS SG + VPC CIDR 172.31.0.0/16
+
 ### Next Steps (in order)
 1. ✅ Authenticate Docker to ECR + build + push image
 2. ✅ Create RDS PostgreSQL instance (ap-south-1, db.t3.micro)
-3. ⏳ Create ECS execution IAM role (needed by Fargate to pull ECR image + write CloudWatch logs)
-4. ⬜ Create ECS cluster + task definition + Fargate service
-5. ⬜ Create ALB + target group + listener
-6. ⬜ Point api.criticast.com → ALB (Route53 or Squarespace DNS)
-7. ⬜ Set all env vars in ECS task definition (SPRING_DATASOURCE_*, JWT_SECRET, ANTHROPIC_API_KEY, RESEND_API_KEY, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, RESEND_API_KEY, FRONTEND_URL)
-8. ⬜ Lock down RDS Security Group — only accept connections from ECS Security Group
-9. ⬜ Verify backend live on AWS, then decommission Render
+3. ✅ Create ECS execution IAM role
+4. ✅ Create ECS cluster + task definition + Fargate service — backend live
+5. ⏳ Create ALB + target group + listener (stable URL, HTTPS)
+6. ⬜ Point api.criticast.com → ALB (Squarespace DNS CNAME)
+7. ⬜ Request ACM certificate for api.criticast.com (HTTPS)
+8. ⬜ Lock down ECS SG — remove 0.0.0.0/0 on 8080, allow only ALB SG
+9. ⬜ Verify backend on api.criticast.com, update frontend NEXT_PUBLIC_API_URL, then decommission Render
 
 ### Pending (unrelated to AWS)
 - ⬜ Set ANTHROPIC_API_KEY on Render (current backend) — AI features silently broken without it
