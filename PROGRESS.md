@@ -91,8 +91,9 @@
 11. ✅ ECS SG locked down — port 8080 only accepts traffic from ALB SG (sg-0e2142f73d003a618)
 12. ⬜ Pause AWS (scale ECS to 0, stop RDS) + revert Squarespace api CNAME to Render
 
-### Bug fixed during AWS testing
+### Bugs fixed
 - `@Lob byte[]` on User.avatar caused Hibernate 7 to use `oid` instead of `bytea` → fixed with `@JdbcTypeCode(SqlTypes.VARBINARY)` (commit 087477d)
+- `HEAD` not in CORS allowed methods → avatar HEAD check silently failed after page reload → added HEAD to CORS config + permitted GET/HEAD /api/users/*/avatar without auth
 
 ### PAUSE AWS — Checklist (run when pausing)
 1. Scale ECS to 0: `aws ecs update-service --cluster criticast-cluster --service criticast-backend --desired-count 0 --region ap-south-1`
