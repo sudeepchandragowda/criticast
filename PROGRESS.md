@@ -85,11 +85,14 @@
 5. ✅ Create ALB + target group + HTTP/HTTPS listeners
 6. ✅ ACM certificate issued for api.criticast.com
 7. ✅ Squarespace `api` CNAME → ALB DNS
-8. ⬜ Verify https://api.criticast.com/api/stats works
-9. ⬜ Update Vercel env var NEXT_PUBLIC_API_URL → https://api.criticast.com
-10. ⬜ Test full frontend flow on AWS backend
-11. ⬜ Lock down ECS SG — remove 0.0.0.0/0 on 8080, allow only ALB SG
+8. ✅ Verified https://api.criticast.com/api/stats works
+9. ✅ Vercel NEXT_PUBLIC_API_URL already pointed to https://api.criticast.com
+10. ✅ Full frontend flow tested — registration, login, feed, profile picture upload all working
+11. ✅ ECS SG locked down — port 8080 only accepts traffic from ALB SG (sg-0e2142f73d003a618)
 12. ⬜ Pause AWS (scale ECS to 0, stop RDS) + revert Squarespace api CNAME to Render
+
+### Bug fixed during AWS testing
+- `@Lob byte[]` on User.avatar caused Hibernate 7 to use `oid` instead of `bytea` → fixed with `@JdbcTypeCode(SqlTypes.VARBINARY)` (commit 087477d)
 
 ### PAUSE AWS — Checklist (run when pausing)
 1. Scale ECS to 0: `aws ecs update-service --cluster criticast-cluster --service criticast-backend --desired-count 0 --region ap-south-1`
