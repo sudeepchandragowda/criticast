@@ -3,6 +3,8 @@ package com.criticast.criticast_backend.entity;
 import com.criticast.criticast_backend.entity.enums.UserRole;
 import jakarta.persistence.*;
 import lombok.Data;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
 @Data
@@ -63,7 +65,7 @@ public class User {
     @Column(name = "x_url", length = 200)
     private String xUrl;
 
-    @Lob
+    @JdbcTypeCode(SqlTypes.VARBINARY)
     @Column(name = "avatar")
     private byte[] avatar;
 
