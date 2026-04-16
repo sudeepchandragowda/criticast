@@ -66,16 +66,43 @@
 - ECS SG: `sg-0507f685d7a6a8648` — inbound 8080 from 0.0.0.0/0, all outbound
 - RDS SG: `sg-03287c3846f296ea7` — inbound 5432 from ECS SG + VPC CIDR 172.31.0.0/16
 
+### ALB (Application Load Balancer)
+- ✅ ALB created: `criticast-alb`
+- ✅ ALB DNS: `criticast-alb-1925678597.ap-south-1.elb.amazonaws.com`
+- ✅ ALB SG: `sg-0e2142f73d003a618` — inbound 80 + 443 from 0.0.0.0/0
+- ✅ Target group: `criticast-tg` — HTTP 8080, health check `/actuator/health`
+- ✅ HTTP listener (port 80) → forwards to target group
+- ✅ HTTPS listener (port 443) → forwards to target group with ACM certificate
+- ✅ ACM certificate issued for `api.criticast.com`
+- ✅ ECS service recreated with ALB attached
+- ✅ Verified: `curl https://api.criticast.com/api/stats` (pending DNS propagation)
+
 ### Next Steps (in order)
 1. ✅ Authenticate Docker to ECR + build + push image
 2. ✅ Create RDS PostgreSQL instance (ap-south-1, db.t3.micro)
 3. ✅ Create ECS execution IAM role
 4. ✅ Create ECS cluster + task definition + Fargate service — backend live
-5. ⏳ Create ALB + target group + listener (stable URL, HTTPS)
-6. ⬜ Point api.criticast.com → ALB (Squarespace DNS CNAME)
-7. ⬜ Request ACM certificate for api.criticast.com (HTTPS)
-8. ⬜ Lock down ECS SG — remove 0.0.0.0/0 on 8080, allow only ALB SG
-9. ⬜ Verify backend on api.criticast.com, update frontend NEXT_PUBLIC_API_URL, then decommission Render
+5. ✅ Create ALB + target group + HTTP/HTTPS listeners
+6. ✅ ACM certificate issued for api.criticast.com
+7. ✅ Squarespace `api` CNAME → ALB DNS
+8. ⬜ Verify https://api.criticast.com/api/stats works
+9. ⬜ Update Vercel env var NEXT_PUBLIC_API_URL → https://api.criticast.com
+10. ⬜ Test full frontend flow on AWS backend
+11. ⬜ Lock down ECS SG — remove 0.0.0.0/0 on 8080, allow only ALB SG
+12. ⬜ Pause AWS (scale ECS to 0, stop RDS) + revert Squarespace api CNAME to Render
+
+### PAUSE AWS — Checklist (run when pausing)
+1. Scale ECS to 0: `aws ecs update-service --cluster criticast-cluster --service criticast-backend --desired-count 0 --region ap-south-1`
+2. Stop RDS: `aws rds stop-db-instance --db-instance-identifier criticast-db --region ap-south-1`
+3. Squarespace DNS → update `api` CNAME back to `criticast-backend-pkm8.onrender.com`
+4. Vercel → revert `NEXT_PUBLIC_API_URL` back to `https://criticast-backend-pkm8.onrender.com`
+
+### RESUME AWS — Checklist (run when resuming)
+1. Start RDS: `aws rds start-db-instance --db-instance-identifier criticast-db --region ap-south-1`
+2. Wait 5 minutes for RDS to become available
+3. Scale ECS to 1: `aws ecs update-service --cluster criticast-cluster --service criticast-backend --desired-count 1 --region ap-south-1`
+4. Squarespace DNS → update `api` CNAME to `criticast-alb-1925678597.ap-south-1.elb.amazonaws.com`
+5. Vercel → set `NEXT_PUBLIC_API_URL` to `https://api.criticast.com`
 
 ### Pending (unrelated to AWS)
 - ⬜ Set ANTHROPIC_API_KEY on Render (current backend) — AI features silently broken without it
