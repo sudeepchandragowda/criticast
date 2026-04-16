@@ -279,7 +279,7 @@
 | `/messages` | Messages | List of conversations with other-party name, idea title, last message, unread badge |
 | `/messages/[id]` | Conversation | Chat thread: bubbles (mine right, theirs left), auto-scroll, send form |
 | `/profile/[id]` | User Profile | Medium-style two-column layout. Left: large name heading + rich idea cards (excerpt, time ago, rating, views). Right sidebar: sticky — avatar, name, follower/following counts (clickable → modal), bio, social links, Follow/Edit button, following preview. Modal shows full follower/following list with profile links. |
-| `/settings` | Settings | Update name · bio · social links (website/YouTube/Instagram/Facebook/X) · self-service role change · profile picture upload/remove |
+| `/settings` | Settings | Update name · bio · social links (website/YouTube/Instagram/Facebook/X) · self-service role change · profile picture upload/crop/remove (Instagram-style circular crop modal with zoom slider) |
 | `/admin` | Admin panel | ADMIN only: two tabs — Users (search, role change, delete) + Ideas (search by title, status badge, delete any idea including published) |
 | `/browse` | Discover | Search + 4 category tabs (Content/Business/Product/Creative, no All tab) + genre chips (Content only) + feed_score sorted results |
 | `/discover` | — | Redirects to /browse |
@@ -394,6 +394,7 @@
 
 ### Frontend (criticast-frontend)
 ```
+93552fe feat: profile picture crop/reposition on settings page
 3c21fab feat: show AI strength score badge on idea page + typed AiInsight + fix Idea.status type
 753fb08 feat: admin idea moderation tab — list all ideas, search by title, delete any status
 52fcdc0 feat: landing page — category pills, dual CTA, live stats from API
