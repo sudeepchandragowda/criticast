@@ -11,13 +11,18 @@ import com.criticast.criticast_backend.exception.NotFoundException;
 import com.criticast.criticast_backend.repository.UserRepository;
 import com.criticast.criticast_backend.security.JwtService;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
+import org.springframework.web.client.RestClient;
 
 import java.time.LocalDateTime;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -33,6 +38,11 @@ public class AuthService {
     @Value("${app.jwt.expirationMinutes:120}")
     private long expirationMinutes;
 
+    @Value("${turnstile.secret.key:}")
+    private String turnstileSecretKey;
+
+    private final RestClient restClient = RestClient.create();
+
     public AuthService(UserRepository userRepository,
                        PasswordEncoder passwordEncoder,
                        JwtService jwtService,
@@ -47,8 +57,35 @@ public class AuthService {
         this.emailService = emailService;
     }
 
+    private void verifyTurnstile(String token) {
+        if (turnstileSecretKey == null || turnstileSecretKey.isBlank()) return; // skip if not configured
+        if (token == null || token.isBlank()) {
+            throw new BadRequestException("CAPTCHA verification required.");
+        }
+        try {
+            MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+            form.add("secret", turnstileSecretKey);
+            form.add("response", token);
+            @SuppressWarnings("unchecked")
+            Map<String, Object> result = restClient.post()
+                    .uri("https://challenges.cloudflare.com/turnstile/v0/siteverify")
+                    .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                    .body(form)
+                    .retrieve()
+                    .body(Map.class);
+            if (result == null || !Boolean.TRUE.equals(result.get("success"))) {
+                throw new BadRequestException("CAPTCHA verification failed. Please try again.");
+            }
+        } catch (BadRequestException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new BadRequestException("CAPTCHA verification unavailable. Please try again.");
+        }
+    }
+
     @Transactional
     public AuthResponseDto register(RegisterRequestDto dto) {
+        verifyTurnstile(dto.getCfTurnstileToken());
         String email = dto.getEmail().trim().toLowerCase();
         if (userRepository.findByEmail(email).isPresent()) {
             throw new BadRequestException("Email already registered");
