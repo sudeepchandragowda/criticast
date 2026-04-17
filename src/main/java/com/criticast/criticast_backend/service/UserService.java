@@ -60,6 +60,9 @@ public class UserService {
         user.setInstagramUrl(dto.getInstagramUrl() != null ? dto.getInstagramUrl().trim() : null);
         user.setFacebookUrl(dto.getFacebookUrl() != null ? dto.getFacebookUrl().trim() : null);
         user.setXUrl(dto.getXUrl() != null ? dto.getXUrl().trim() : null);
+        if (dto.getSkills() != null) {
+            user.setSkills(dto.getSkills().isBlank() ? null : dto.getSkills().trim());
+        }
         return userRepository.save(user);
     }
 

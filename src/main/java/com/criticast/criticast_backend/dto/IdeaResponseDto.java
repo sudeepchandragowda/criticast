@@ -25,4 +25,5 @@ public class IdeaResponseDto {
     private boolean truncated;
     private int viewCount;
     private int shortlistCount;
+    private int collaborationCount;
 }

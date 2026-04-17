@@ -71,4 +71,8 @@ public class User {
 
     @Column(name = "avatar_content_type", length = 50)
     private String avatarContentType;
+
+    // Comma-separated, AI-validated skill tags (e.g. "Cinematography,Editing,DOP")
+    @Column(columnDefinition = "TEXT")
+    private String skills;
 }

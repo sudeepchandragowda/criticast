@@ -17,4 +17,5 @@ public class UserResponseDto {
     private String  instagramUrl;
     private String  facebookUrl;
     private String  xUrl;
+    private String  skills;
 }

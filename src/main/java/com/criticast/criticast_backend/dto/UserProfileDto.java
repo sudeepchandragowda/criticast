@@ -15,5 +15,6 @@ public record UserProfileDto(
         long followerCount,
         long followingCount,
         LocalDateTime joinedAt,
-        boolean hasAvatar
+        boolean hasAvatar,
+        String skills
 ) {}

@@ -11,6 +11,7 @@ import com.criticast.criticast_backend.entity.User;
 import com.criticast.criticast_backend.exception.BadRequestException;
 import com.criticast.criticast_backend.exception.NotFoundException;
 import com.criticast.criticast_backend.repository.FollowRepository;
+import com.criticast.criticast_backend.service.CollaborationService;
 import com.criticast.criticast_backend.service.IdeaService;
 import com.criticast.criticast_backend.service.UserService;
 import jakarta.validation.Valid;
@@ -33,11 +34,14 @@ public class UserController {
     private final UserService userService;
     private final IdeaService ideaService;
     private final FollowRepository followRepository;
+    private final CollaborationService collaborationService;
 
-    public UserController(UserService userService, IdeaService ideaService, FollowRepository followRepository) {
+    public UserController(UserService userService, IdeaService ideaService,
+                          FollowRepository followRepository, CollaborationService collaborationService) {
         this.userService = userService;
         this.ideaService = ideaService;
         this.followRepository = followRepository;
+        this.collaborationService = collaborationService;
     }
 
     @GetMapping("/me")
@@ -50,6 +54,11 @@ public class UserController {
             @Valid @RequestBody UpdateProfileDto dto,
             Authentication auth
     ) {
+        // AI-validate skills before saving (only if skills field was provided)
+        if (dto.getSkills() != null && !dto.getSkills().isBlank()) {
+            String normalized = collaborationService.validateAndNormalizeSkills(dto.getSkills());
+            dto.setSkills(normalized);
+        }
         return ResponseEntity.ok(toDto(userService.updateProfile(auth.getName(), dto)));
     }
 
@@ -183,7 +192,8 @@ public class UserController {
         return new UserResponseDto(
                 user.getId(), user.getEmail(), user.getName(), user.getRole().name(),
                 user.isEmailVerified(), user.getBio(), user.getWebsiteUrl(),
-                user.getYoutubeUrl(), user.getInstagramUrl(), user.getFacebookUrl(), user.getXUrl()
+                user.getYoutubeUrl(), user.getInstagramUrl(), user.getFacebookUrl(),
+                user.getXUrl(), user.getSkills()
         );
     }
 
@@ -193,7 +203,7 @@ public class UserController {
                 user.getBio(), user.getWebsiteUrl(), user.getYoutubeUrl(),
                 user.getInstagramUrl(), user.getFacebookUrl(), user.getXUrl(),
                 followerCount, followingCount, user.getCreatedAt(),
-                user.getAvatar() != null
+                user.getAvatar() != null, user.getSkills()
         );
     }
 
@@ -204,7 +214,7 @@ public class UserController {
                 idea.getCreator().getId(), idea.getCreator().getName(),
                 idea.getCreatedAt(), idea.getUpdatedAt(), idea.getTotalReviews(), idea.getAvgRating(),
                 idea.getScriptUrl(), idea.getVideoUrl(), false,
-                idea.getViewCount(), 0
+                idea.getViewCount(), 0, 0
         );
     }
 }

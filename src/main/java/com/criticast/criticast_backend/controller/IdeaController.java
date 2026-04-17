@@ -12,6 +12,7 @@ import com.criticast.criticast_backend.entity.Idea;
 import com.criticast.criticast_backend.entity.Review;
 import com.criticast.criticast_backend.entity.enums.IdeaCategory;
 import com.criticast.criticast_backend.entity.enums.IdeaGenre;
+import com.criticast.criticast_backend.repository.CollaborationRepository;
 import com.criticast.criticast_backend.repository.ShortlistRepository;
 import com.criticast.criticast_backend.service.AiRecommendationService;
 import com.criticast.criticast_backend.service.IdeaService;
@@ -34,15 +35,18 @@ public class IdeaController {
     private final ReviewService reviewService;
     private final AiRecommendationService aiRecommendationService;
     private final ShortlistRepository shortlistRepository;
+    private final CollaborationRepository collaborationRepository;
 
     public IdeaController(IdeaService ideaService,
                           ReviewService reviewService,
                           AiRecommendationService aiRecommendationService,
-                          ShortlistRepository shortlistRepository) {
+                          ShortlistRepository shortlistRepository,
+                          CollaborationRepository collaborationRepository) {
         this.ideaService = ideaService;
         this.reviewService = reviewService;
         this.aiRecommendationService = aiRecommendationService;
         this.shortlistRepository = shortlistRepository;
+        this.collaborationRepository = collaborationRepository;
     }
 
     // Only CREATORs, PRODUCERs, and ADMINs can post ideas
@@ -216,6 +220,7 @@ public class IdeaController {
     private static final int PREVIEW_CHARS = 300;
 
     private IdeaResponseDto toDto(Idea idea) {
+        int collabCount = collaborationRepository.countByIdeaId(idea.getId());
         return new IdeaResponseDto(
                 idea.getId(), idea.getTitle(), idea.getDescription(),
                 idea.getCategory().name(), idea.getGenre().name(), idea.getStatus().name(),
@@ -223,13 +228,14 @@ public class IdeaController {
                 idea.getCreatedAt(), idea.getUpdatedAt(),
                 idea.getTotalReviews(), idea.getAvgRating(),
                 idea.getScriptUrl(), idea.getVideoUrl(), false,
-                idea.getViewCount(), idea.getShortlistCount()
+                idea.getViewCount(), idea.getShortlistCount(), collabCount
         );
     }
 
     // Used for the creator's own dashboard — includes shortlist count per idea
     private IdeaResponseDto toDtoWithAnalytics(Idea idea) {
         int shortlistCount = shortlistRepository.countByIdeaId(idea.getId());
+        int collabCount = collaborationRepository.countByIdeaId(idea.getId());
         return new IdeaResponseDto(
                 idea.getId(), idea.getTitle(), idea.getDescription(),
                 idea.getCategory().name(), idea.getGenre().name(), idea.getStatus().name(),
@@ -237,7 +243,7 @@ public class IdeaController {
                 idea.getCreatedAt(), idea.getUpdatedAt(),
                 idea.getTotalReviews(), idea.getAvgRating(),
                 idea.getScriptUrl(), idea.getVideoUrl(), false,
-                idea.getViewCount(), shortlistCount
+                idea.getViewCount(), shortlistCount, collabCount
         );
     }
 
@@ -245,6 +251,7 @@ public class IdeaController {
         String plain = idea.getDescription().replaceAll("<[^>]*>", "");
         boolean truncated = plain.length() > PREVIEW_CHARS;
         String preview = truncated ? plain.substring(0, PREVIEW_CHARS) + "…" : plain;
+        int collabCount = collaborationRepository.countByIdeaId(idea.getId());
         return new IdeaResponseDto(
                 idea.getId(), idea.getTitle(), preview,
                 idea.getCategory().name(), idea.getGenre().name(), idea.getStatus().name(),
@@ -252,7 +259,7 @@ public class IdeaController {
                 idea.getCreatedAt(), idea.getUpdatedAt(),
                 idea.getTotalReviews(), idea.getAvgRating(),
                 null, null, truncated,
-                idea.getViewCount(), 0
+                idea.getViewCount(), 0, collabCount
         );
     }
 

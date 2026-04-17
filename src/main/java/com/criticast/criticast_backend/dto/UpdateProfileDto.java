@@ -28,4 +28,7 @@ public class UpdateProfileDto {
 
     @Size(max = 200)
     private String xUrl;
+
+    // Comma-separated skill tags, AI-validated before saving
+    private String skills;
 }
