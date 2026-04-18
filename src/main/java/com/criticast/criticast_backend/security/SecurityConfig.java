@@ -22,11 +22,14 @@ import java.util.List;
 public class SecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
+    private final EmailVerificationFilter emailVerificationFilter;
     private final OAuthSuccessHandler oAuthSuccessHandler;
 
     public SecurityConfig(@Lazy JwtAuthFilter jwtAuthFilter,
+                          EmailVerificationFilter emailVerificationFilter,
                           OAuthSuccessHandler oAuthSuccessHandler) {
         this.jwtAuthFilter = jwtAuthFilter;
+        this.emailVerificationFilter = emailVerificationFilter;
         this.oAuthSuccessHandler = oAuthSuccessHandler;
     }
 
@@ -67,6 +70,7 @@ public class SecurityConfig {
                         .successHandler(oAuthSuccessHandler)
                 )
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter(emailVerificationFilter, JwtAuthFilter.class)
                 .build();
     }
 

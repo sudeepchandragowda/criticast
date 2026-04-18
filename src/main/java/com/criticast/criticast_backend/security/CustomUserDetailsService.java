@@ -22,11 +22,11 @@ public class CustomUserDetailsService implements UserDetailsService {
         User u = userRepository.findByEmail(email)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
-        // Spring Security expects ROLE_ prefix convention
-        return new org.springframework.security.core.userdetails.User(
+        return new CustomUserDetails(
                 u.getEmail(),
-                u.getPasswordHash(),
-                List.of(new SimpleGrantedAuthority("ROLE_" + u.getRole().name()))
+                u.getPasswordHash() != null ? u.getPasswordHash() : "",
+                List.of(new SimpleGrantedAuthority("ROLE_" + u.getRole().name())),
+                u.isEmailVerified()
         );
     }
 }
