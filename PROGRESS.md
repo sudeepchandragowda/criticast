@@ -10,8 +10,8 @@
 
 | Item | Value |
 |---|---|
-| Backend URL | https://criticast-backend-pkm8.onrender.com (Render free tier, cold start ~30s) — being migrated to AWS |
-| Frontend URL | https://www.criticast.com (Vercel) — staying on Vercel |
+| Backend URL | https://api.criticast.com (AWS ECS Fargate + ALB + RDS PostgreSQL, ap-south-1) |
+| Frontend URL | https://www.criticast.com (Vercel) |
 | Backend local | ~/Desktop/criticast-backend |
 | Frontend local | ~/Developer/criticast-frontend |
 | Backend repo | https://github.com/sudeepchandragowda/criticast |
@@ -89,7 +89,7 @@
 9. ✅ Vercel NEXT_PUBLIC_API_URL already pointed to https://api.criticast.com
 10. ✅ Full frontend flow tested — registration, login, feed, profile picture upload all working
 11. ✅ ECS SG locked down — port 8080 only accepts traffic from ALB SG (sg-0e2142f73d003a618)
-12. ⬜ Pause AWS (scale ECS to 0, stop RDS) + revert Squarespace api CNAME to Render
+12. ✅ Migration complete — Render decommissioned
 
 ### Bugs fixed
 - `@Lob byte[]` on User.avatar caused Hibernate 7 to use `oid` instead of `bytea` → fixed with `@JdbcTypeCode(SqlTypes.VARBINARY)` (commit 087477d)
@@ -98,8 +98,8 @@
 ### PAUSE AWS — Checklist (run when pausing)
 1. Scale ECS to 0: `aws ecs update-service --cluster criticast-cluster --service criticast-backend --desired-count 0 --region ap-south-1`
 2. Stop RDS: `aws rds stop-db-instance --db-instance-identifier criticast-db --region ap-south-1`
-3. Squarespace DNS → update `api` CNAME back to `criticast-backend-pkm8.onrender.com`
-4. Vercel → revert `NEXT_PUBLIC_API_URL` back to `https://criticast-backend-pkm8.onrender.com`
+3. Squarespace DNS → remove `api` CNAME (or point elsewhere)
+4. Vercel → update `NEXT_PUBLIC_API_URL` if needed
 
 ### RESUME AWS — Checklist (run when resuming)
 1. Start RDS: `aws rds start-db-instance --db-instance-identifier criticast-db --region ap-south-1`
@@ -108,10 +108,10 @@
 4. Squarespace DNS → update `api` CNAME to `criticast-alb-1925678597.ap-south-1.elb.amazonaws.com`
 5. Vercel → set `NEXT_PUBLIC_API_URL` to `https://api.criticast.com`
 
-### Pending (unrelated to AWS)
-- ⬜ Set ANTHROPIC_API_KEY on Render (current backend) — AI features silently broken without it
-- ⬜ Facebook OAuth credentials → Render/AWS env vars
-- ⬜ X (Twitter) OAuth credentials → Render/AWS env vars
+### Pending
+- ⬜ Set ANTHROPIC_API_KEY in ECS task definition — AI features (insights, collaboration validation, writing assistant, recommendations) silently broken without it
+- ⬜ Facebook OAuth credentials → add FACEBOOK_CLIENT_ID + FACEBOOK_CLIENT_SECRET to task-definition.json
+- ⬜ X (Twitter) OAuth credentials → add TWITTER_CLIENT_ID + TWITTER_CLIENT_SECRET to task-definition.json
 - ⬜ Custom email inbox hello@criticast.com (ImprovMX → Gmail forward)
 
 ---
@@ -331,10 +331,10 @@
 
 | Provider | Status | Notes |
 |---|---|---|
-| Google | ✅ Active | GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET on Render |
-| GitHub | ✅ Active | GITHUB_CLIENT_ID + GITHUB_CLIENT_SECRET on Render |
-| Facebook | ⚠️ Built, needs credentials | FACEBOOK_CLIENT_ID + FACEBOOK_CLIENT_SECRET → Render env vars. Redirect URI: https://api.criticast.com/login/oauth2/code/facebook |
-| X (Twitter) | ⚠️ Built, needs credentials | TWITTER_CLIENT_ID + TWITTER_CLIENT_SECRET → Render env vars. Note: Twitter does not return email; synthetic placeholder used. Redirect URI: https://api.criticast.com/login/oauth2/code/twitter |
+| Google | ✅ Active | GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET in ECS task definition |
+| GitHub | ✅ Active | GITHUB_CLIENT_ID + GITHUB_CLIENT_SECRET in ECS task definition |
+| Facebook | ⚠️ Built, needs credentials | FACEBOOK_CLIENT_ID + FACEBOOK_CLIENT_SECRET → add to task-definition.json + redeploy ECS. Redirect URI: https://api.criticast.com/login/oauth2/code/facebook |
+| X (Twitter) | ⚠️ Built, needs credentials | TWITTER_CLIENT_ID + TWITTER_CLIENT_SECRET → add to task-definition.json + redeploy ECS. Note: Twitter does not return email; synthetic placeholder used. Redirect URI: https://api.criticast.com/login/oauth2/code/twitter |
 
 ---
 
@@ -387,14 +387,14 @@
 | ~~Feed score ranking~~ | ✅ Done | Composite score: bayesian_avg × log(engagement) × freshness + producer_signal + velocity. V18 migration. Nightly decay job at 03:00. |
 | ~~Admin panel — idea moderation~~ | ✅ Done | Ideas tab in admin panel: list all ideas (any status), search by title, delete any idea (DRAFT or PUBLISHED). Backend: GET /api/ideas/admin/all (ADMIN only) + admin bypasses DRAFT-only restriction on delete. |
 | Video/script file upload | Low | Currently only YouTube/Vimeo URLs supported. No file upload. |
-| ~~AI idea strength score~~ | ✅ Done (needs API key) | AI-generated 1–10 score added to insights generation prompt. Stored in ai_insights.strength_score (V19 migration). Shown as a color-coded badge (green ≥8, yellow ≥5, red <5) in the AI Insights section on idea pages. Null-safe for old insights generated before V19. **TODO: set ANTHROPIC_API_KEY in Render env vars to activate AI features (insights + strength score + writing assistant + recommendations).**|
+| ~~AI idea strength score~~ | ✅ Done (needs ANTHROPIC_API_KEY in ECS) | AI-generated 1–10 score stored in ai_insights.strength_score (V19). Color-coded badge on idea pages. Add ANTHROPIC_API_KEY to task-definition.json to activate. |
 | ~~Collaboration system~~ | ✅ Done (needs ANTHROPIC_API_KEY) | V20 migration: skills TEXT on users, collaborations table. AI validates skills (CollaborationService calls Claude API). Non-creators can express interest with a role (free text, AI-validated). Creator sees private collaborator list. Collaboration count shown on idea cards. |
 | ~~Bot protection~~ | ✅ Done | Cloudflare Turnstile CAPTCHA on /register page. Server-side verified via siteverify API in AuthService. Skipped if TURNSTILE_SECRET_KEY not set. Free tier 1M checks/month. |
 | ~~Role rename~~ | ✅ Done | VIEWER→CRITIC, PRODUCER→SCOUT across full stack. V21 migration. Scout is request-only (email to admin). About page updated with Creator/Critic/Scout descriptions. |
 | Custom Scout collections | Low | Multiple shortlists/collections per Scout. Currently one global shortlist per Scout. |
 | Custom email inbox | Low (infra) | Set up hello@criticast.com or contact@criticast.com. Domain is on Squarespace. Plan: ImprovMX free tier (forwards to personal Gmail) → upgrade to Google Workspace later. Zoho free plan no longer available. |
-| Activate Facebook OAuth | Todo (infra) | Code is built. Need to: create app at developers.facebook.com → add Facebook Login product → set redirect URI: https://api.criticast.com/login/oauth2/code/facebook → add FACEBOOK_CLIENT_ID + FACEBOOK_CLIENT_SECRET to Render env vars. |
-| Activate X (Twitter) OAuth | Todo (infra) | Code is built. Need to: create app at developer.twitter.com → enable OAuth 2.0 → set callback URL: https://api.criticast.com/login/oauth2/code/twitter → add TWITTER_CLIENT_ID + TWITTER_CLIENT_SECRET to Render env vars. Note: Twitter does not return email; synthetic placeholder is used. |
+| Activate Facebook OAuth | Todo (infra) | Code is built. Create app at developers.facebook.com → add Facebook Login → set redirect URI: https://api.criticast.com/login/oauth2/code/facebook → add FACEBOOK_CLIENT_ID + FACEBOOK_CLIENT_SECRET to task-definition.json + redeploy ECS. |
+| Activate X (Twitter) OAuth | Todo (infra) | Code is built. Create app at developer.twitter.com → enable OAuth 2.0 → set callback URL: https://api.criticast.com/login/oauth2/code/twitter → add TWITTER_CLIENT_ID + TWITTER_CLIENT_SECRET to task-definition.json + redeploy ECS. Note: Twitter does not return email — synthetic placeholder used. |
 
 ---
 
