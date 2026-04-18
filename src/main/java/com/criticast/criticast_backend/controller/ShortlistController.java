@@ -24,7 +24,7 @@ public class ShortlistController {
 
     // Add an idea to the producer's private shortlist
     @PostMapping("/{ideaId}")
-    @PreAuthorize("hasAnyRole('PRODUCER', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('SCOUT', 'ADMIN')")
     public ResponseEntity<Void> addShortlist(
             @PathVariable Long ideaId,
             Authentication auth
@@ -35,7 +35,7 @@ public class ShortlistController {
 
     // Remove an idea from the producer's shortlist
     @DeleteMapping("/{ideaId}")
-    @PreAuthorize("hasAnyRole('PRODUCER', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('SCOUT', 'ADMIN')")
     public ResponseEntity<Void> removeShortlist(
             @PathVariable Long ideaId,
             Authentication auth
@@ -46,7 +46,7 @@ public class ShortlistController {
 
     // Check if a specific idea is shortlisted by this producer
     @GetMapping("/{ideaId}/status")
-    @PreAuthorize("hasAnyRole('PRODUCER', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('SCOUT', 'ADMIN')")
     public ResponseEntity<Map<String, Boolean>> checkShortlist(
             @PathVariable Long ideaId,
             Authentication auth
@@ -67,7 +67,7 @@ public class ShortlistController {
 
     // Get all ideas shortlisted by this producer
     @GetMapping
-    @PreAuthorize("hasAnyRole('PRODUCER', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('SCOUT', 'ADMIN')")
     public ResponseEntity<List<IdeaResponseDto>> getMyShortlists(Authentication auth) {
         List<Idea> ideas = shortlistService.getShortlistedIdeas(auth.getName());
         return ResponseEntity.ok(ideas.stream().map(this::toDto).toList());

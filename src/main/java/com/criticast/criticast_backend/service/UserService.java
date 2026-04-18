@@ -71,12 +71,12 @@ public class UserService {
         User user = getByEmail(email);
         UserRole newRole = parseRole(newRoleStr);
 
-        // Self-service: VIEWER <-> CREATOR only. PRODUCER and ADMIN are admin-assigned only.
+        // Self-service: CRITIC <-> CREATOR only. SCOUT and ADMIN are admin-assigned only.
         if (newRole == UserRole.ADMIN) {
             throw new BadRequestException("Cannot self-assign ADMIN role");
         }
-        if (newRole == UserRole.PRODUCER) {
-            throw new BadRequestException("Producer role is invite-only and must be assigned by an admin");
+        if (newRole == UserRole.SCOUT) {
+            throw new BadRequestException("Scout role is request-only and must be assigned by an admin");
         }
 
         user.setRole(newRole);
@@ -110,11 +110,11 @@ public class UserService {
     }
 
     private UserRole parseRole(String role) {
-        if (role == null || role.isBlank()) return UserRole.VIEWER;
+        if (role == null || role.isBlank()) return UserRole.CRITIC;
         try {
             return UserRole.valueOf(role.trim().toUpperCase().replace("-", "_").replace(" ", "_"));
         } catch (IllegalArgumentException e) {
-            throw new BadRequestException("Invalid role: " + role + ". Valid values: VIEWER, CREATOR, PRODUCER, ADMIN");
+            throw new BadRequestException("Invalid role: " + role + ". Valid values: CRITIC, CREATOR, SCOUT, ADMIN");
         }
     }
 }

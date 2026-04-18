@@ -137,7 +137,7 @@ public class ShortlistService {
     }
 
     private void assertProducerOrAdmin(User user) {
-        if (user.getRole() != UserRole.PRODUCER && user.getRole() != UserRole.ADMIN) {
+        if (user.getRole() != UserRole.SCOUT && user.getRole() != UserRole.ADMIN) {
             throw new BadRequestException("Only producers or admins can shortlist ideas");
         }
     }

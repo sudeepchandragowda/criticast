@@ -12,6 +12,7 @@ import com.criticast.criticast_backend.exception.BadRequestException;
 import com.criticast.criticast_backend.exception.NotFoundException;
 import com.criticast.criticast_backend.repository.FollowRepository;
 import com.criticast.criticast_backend.service.CollaborationService;
+import com.criticast.criticast_backend.service.EmailService;
 import com.criticast.criticast_backend.service.IdeaService;
 import com.criticast.criticast_backend.service.UserService;
 import jakarta.validation.Valid;
@@ -35,13 +36,16 @@ public class UserController {
     private final IdeaService ideaService;
     private final FollowRepository followRepository;
     private final CollaborationService collaborationService;
+    private final EmailService emailService;
 
     public UserController(UserService userService, IdeaService ideaService,
-                          FollowRepository followRepository, CollaborationService collaborationService) {
+                          FollowRepository followRepository, CollaborationService collaborationService,
+                          EmailService emailService) {
         this.userService = userService;
         this.ideaService = ideaService;
         this.followRepository = followRepository;
         this.collaborationService = collaborationService;
+        this.emailService = emailService;
     }
 
     @GetMapping("/me")
@@ -68,6 +72,21 @@ public class UserController {
             Authentication auth
     ) {
         return ResponseEntity.ok(toDto(userService.updateRole(auth.getName(), dto.getRole())));
+    }
+
+    @PostMapping("/me/request-scout")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Void> requestScoutAccess(
+            @RequestBody java.util.Map<String, String> body,
+            Authentication auth
+    ) {
+        User user = userService.getByEmail(auth.getName());
+        String message = body.getOrDefault("message", "").trim();
+        if (message.isBlank()) {
+            throw new com.criticast.criticast_backend.exception.BadRequestException("Please include a message with your request.");
+        }
+        emailService.sendScoutRequest(user.getEmail(), user.getName(), message);
+        return ResponseEntity.noContent().build();
     }
 
     // Public: profile page

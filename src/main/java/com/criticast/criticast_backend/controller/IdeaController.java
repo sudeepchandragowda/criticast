@@ -51,7 +51,7 @@ public class IdeaController {
 
     // Only CREATORs, PRODUCERs, and ADMINs can post ideas
     @PostMapping
-    @PreAuthorize("hasAnyRole('CREATOR', 'PRODUCER', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('CREATOR', 'SCOUT', 'ADMIN')")
     public ResponseEntity<IdeaResponseDto> createIdea(
             @Valid @RequestBody CreateIdeaDto dto,
             Authentication auth
@@ -62,7 +62,7 @@ public class IdeaController {
 
     // Publish a DRAFT idea (owner or admin)
     @PatchMapping("/{ideaId}/publish")
-    @PreAuthorize("hasAnyRole('CREATOR', 'PRODUCER', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('CREATOR', 'SCOUT', 'ADMIN')")
     public ResponseEntity<IdeaResponseDto> publishIdea(
             @PathVariable Long ideaId,
             Authentication auth
@@ -72,7 +72,7 @@ public class IdeaController {
 
     // Update a DRAFT idea (owner or admin)
     @PutMapping("/{ideaId}")
-    @PreAuthorize("hasAnyRole('CREATOR', 'PRODUCER', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('CREATOR', 'SCOUT', 'ADMIN')")
     public ResponseEntity<IdeaResponseDto> updateIdea(
             @PathVariable Long ideaId,
             @Valid @RequestBody UpdateIdeaDto dto,
@@ -83,7 +83,7 @@ public class IdeaController {
 
     // Delete a DRAFT idea (owner or admin)
     @DeleteMapping("/{ideaId}")
-    @PreAuthorize("hasAnyRole('CREATOR', 'PRODUCER', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('CREATOR', 'SCOUT', 'ADMIN')")
     public ResponseEntity<Void> deleteIdea(
             @PathVariable Long ideaId,
             Authentication auth

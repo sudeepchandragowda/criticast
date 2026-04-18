@@ -65,7 +65,7 @@ public class OAuthSuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
             User u = new User();
             u.setEmail(email.toLowerCase().trim());
             u.setName(name != null ? name : email.split("@")[0]);
-            u.setRole(UserRole.VIEWER);
+            u.setRole(UserRole.CRITIC);
             // OAuth users get a random password they can never use
             u.setPasswordHash(passwordEncoder.encode(UUID.randomUUID().toString()));
             u.setEmailVerified(true); // OAuth providers verify email

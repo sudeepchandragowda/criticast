@@ -88,6 +88,42 @@ public class EmailService {
         }
     }
 
+    public void sendScoutRequest(String requesterEmail, String requesterName, String message) {
+        if (apiKey == null || apiKey.isBlank()) {
+            log.warn("RESEND_API_KEY not set — skipping Scout request notification");
+            return;
+        }
+        Map<String, Object> body = Map.of(
+                "from", "Criticast <noreply@criticast.com>",
+                "to", List.of("sudeepchandrabs@gmail.com"),
+                "subject", "Scout Access Request from " + requesterName,
+                "html", """
+                        <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:32px">
+                          <h2 style="color:#1a1a1a">New Scout Access Request</h2>
+                          <p><strong>Name:</strong> %s</p>
+                          <p><strong>Email:</strong> %s</p>
+                          <p><strong>Message:</strong></p>
+                          <p style="background:#f5f5f5;padding:16px;border-radius:8px;color:#333">%s</p>
+                          <p style="color:#999;font-size:12px;margin-top:24px">
+                            Go to the admin panel to approve this request.
+                          </p>
+                        </div>
+                        """.formatted(requesterName, requesterEmail, message)
+        );
+        try {
+            restClient.post()
+                    .uri("https://api.resend.com/emails")
+                    .header("Authorization", "Bearer " + apiKey)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(body)
+                    .retrieve()
+                    .body(String.class);
+            log.info("Scout request notification sent for {}", requesterEmail);
+        } catch (Exception e) {
+            log.error("Failed to send Scout request notification: {}", e.getMessage());
+        }
+    }
+
     private String buildShortlistHtml(String name, String ideaTitle, String browseUrl) {
         return """
                 <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:32px">

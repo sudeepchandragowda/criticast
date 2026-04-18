@@ -128,6 +128,7 @@
 
 | Migration | What it does |
 |---|---|
+| V21 | Rename roles: VIEWER→CRITIC, PRODUCER→SCOUT. Drops old role check constraint, updates all rows, re-adds constraint with CREATOR/CRITIC/SCOUT/ADMIN |
 | V20 | Add skills TEXT to users + collaborations table (user_id, idea_id, role, unique per trio) |
 | V19 | Add strength_score INT to ai_insights |
 | V1 | Init schema: users, ideas, reviews, ai_insights, refresh_tokens |
@@ -155,7 +156,7 @@
 
 **Entities:** User · Idea · Review · AiInsight · RefreshToken · Shortlist · Notification · Conversation · Message · Follow
 
-**UserRole:** CREATOR · VIEWER · PRODUCER · ADMIN
+**UserRole:** CREATOR · CRITIC · SCOUT · ADMIN *(renamed in V21: VIEWER→CRITIC, PRODUCER→SCOUT)*
 
 **IdeaStatus:** DRAFT · PUBLISHED *(SHORTLISTED was removed in V10)*
 
@@ -182,7 +183,8 @@
 ### Users `/api/users`
 - `GET /me` — own profile
 - `PATCH /me` — update name
-- `PATCH /me/role` — self-upgrade role (VIEWER → CREATOR or PRODUCER, cannot self-assign ADMIN; Producer cannot be self-assigned from signup either)
+- `PATCH /me/role` — self-service role change (CRITIC ↔ CREATOR only; SCOUT and ADMIN cannot be self-assigned)
+- `POST /me/request-scout` — authenticated: send Scout access request email to admin (requires non-blank message body)
 - `GET /{id}/ideas` — public, paginated list of creator's published ideas
 - `GET /{id}/followers` — public, list of {id, name} of all followers
 - `GET /{id}/following` — public, list of {id, name} of everyone the user follows
@@ -198,7 +200,7 @@
 - `GET /api/ideas/admin/all` — ADMIN only: all ideas (any status), optional `search` param, paginated
 
 ### Ideas `/api/ideas`
-- `POST /` — create DRAFT (CREATOR · PRODUCER · ADMIN)
+- `POST /` — create DRAFT (CREATOR · SCOUT · ADMIN)
 - `PUT /{id}` — update idea (owner or ADMIN, works on published too)
 - `DELETE /{id}` — delete DRAFT (owner or ADMIN)
 - `PATCH /{id}/publish` — DRAFT → PUBLISHED (owner or ADMIN)
@@ -214,12 +216,12 @@
 - `GET /{id}/reviews` — paginated reviews (public)
 - `DELETE /{id}/reviews/{reviewId}` — delete own review (authenticated)
 
-### Shortlists `/api/shortlists` — PRODUCER · ADMIN only
-- `POST /{ideaId}` — add idea to private shortlist + notify creator (email + in-app, notification now names the producer)
+### Shortlists `/api/shortlists` — SCOUT · ADMIN only
+- `POST /{ideaId}` — add idea to private shortlist + notify creator (email + in-app)
 - `DELETE /{ideaId}` — remove from shortlist
 - `GET /{ideaId}/status` — boolean: is this idea shortlisted by me?
 - `GET /` — my full shortlist
-- `GET /idea/{ideaId}/producers` — list of {id, name} of producers who shortlisted this idea (creator or ADMIN only, 403 otherwise)
+- `GET /idea/{ideaId}/producers` — list of {id, name} of Scouts who shortlisted this idea (creator or ADMIN only, 403 otherwise)
 
 ### AI `/api/ideas/{id}/insights` and `/api/ai`
 - `POST /api/ideas/{id}/insights` — generate: summary · sentiment JSON · keyThemes JSON · producerRecommendation · strengthScore 1–10 (Claude claude-sonnet-4-6)
@@ -232,7 +234,7 @@
 - `GET /{creatorId}/status` — is authenticated user following this creator?
 
 ### Messages `/api/messages`
-- `POST /conversations?ideaId=&producerId=` — start or get existing conversation (producer must have shortlisted the idea; caller must be producer or creator of idea)
+- `POST /conversations?ideaId=&producerId=` — start or get existing conversation (Scout must have shortlisted the idea; caller must be Scout or creator of idea)
 - `GET /conversations` — list all my conversations with last message preview + unread count
 - `POST /conversations/{id}/messages` — send a message (must be a participant)
 - `GET /conversations/{id}/messages` — get thread, marks incoming messages as read
@@ -271,9 +273,9 @@
 |---|---|---|
 | `/` | Home | Marketing landing: hero + 4 category pills (Content/Business/Product/Creative) + dual CTA (Get started free / Explore ideas) + live stat line (X ideas published · Y reviews written from GET /api/stats). Auth-aware redirect to /feed if logged in. |
 | `/login` | Login | Email/password + Google + GitHub + Facebook + X (Twitter) OAuth buttons |
-| `/register` | Register | Signup with role selection (VIEWER or CREATOR only — Producer excluded from self-signup) |
+| `/register` | Register | Signup with role selection (CRITIC or CREATOR only — Scout excluded from self-signup, must request via Settings). Cloudflare Turnstile CAPTCHA required to submit. |
 | `/auth/callback` | CallbackContent | Reads token/refreshToken/userId/isNewUser from URL params → stores in localStorage → routes to /onboarding if isNewUser=true, else /feed |
-| `/onboarding` | Onboarding | Role picker for new OAuth users (VIEWER · CREATOR · PRODUCER) → calls PATCH /api/users/me/role → redirects to / |
+| `/onboarding` | Onboarding | Role picker for new OAuth users (CRITIC · CREATOR only, Scout is request-only) → calls PATCH /api/users/me/role → redirects to /feed |
 | `/feed` | Feed | Medium-style 3-column layout: category pill filters (All/Content/Business/Product/Creative), idea cards, sidebar with top ideas. Infinite scroll load-more. |
 | `/browse` | Browse | Search bar + genre/category filters + paginated results |
 | `/ideas/[id]` | Idea detail | Full pitch: video embed · rich text description (truncated for guests with gradient gate) · reviews · AI insights · shortlist button (producers) · edit (owner) |
@@ -281,11 +283,11 @@
 | `/messages` | Messages | List of conversations with other-party name, idea title, last message, unread badge |
 | `/messages/[id]` | Conversation | Chat thread: bubbles (mine right, theirs left), auto-scroll, send form |
 | `/profile/[id]` | User Profile | Medium-style two-column layout. Left: large name heading + rich idea cards (excerpt, time ago, rating, views). Right sidebar: sticky — avatar, name, follower/following counts (clickable → modal), bio, social links, Follow/Edit button, following preview. Modal shows full follower/following list with profile links. |
-| `/settings` | Settings | Update name · bio · social links (website/YouTube/Instagram/Facebook/X) · self-service role change · profile picture upload/crop/remove (Instagram-style circular crop modal with zoom slider) |
+| `/settings` | Settings | Update name · bio · social links · skills (AI-validated) · self-service role change (CRITIC/CREATOR) · Scout access request (textarea + send button, emailed to admin) · profile picture upload/crop/remove (circular crop modal with zoom slider) |
 | `/admin` | Admin panel | ADMIN only: two tabs — Users (search, role change, delete) + Ideas (search by title, status badge, delete any idea including published) |
 | `/browse` | Discover | Search + 4 category tabs (Content/Business/Product/Creative, no All tab) + genre chips (Content only) + feed_score sorted results |
 | `/discover` | — | Redirects to /browse |
-| `/about` | Mission | Primary mission page — linked as "Mission" in navbar and "About" in footer |
+| `/about` | Mission | Primary mission page — includes "Who is Criticast for?" section explaining Creator, Critic, Scout. Linked as "Mission" in navbar and "About" in footer. |
 | `/mission` | — | Redirects to /about |
 | `/terms` | Terms of Use | Usage rules, content ownership, AI disclaimer, liability |
 | `/privacy` | Privacy Policy | Data collection, Anthropic/Claude usage, JWT storage, user rights |
@@ -340,7 +342,8 @@
 
 - From: noreply@criticast.com
 - **Verification email** — sent on register, 24h token link → `https://criticast.com/verify-email?token=`
-- **Shortlist notification** — sent to creator when a producer shortlists their idea, links to idea page
+- **Shortlist notification** — sent to creator when a Scout shortlists their idea, links to idea page
+- **Scout access request** — sent to sudeepchandrabs@gmail.com when a user requests Scout role via settings
 - Fails silently if `RESEND_API_KEY` not set
 
 ---
@@ -379,14 +382,16 @@
 | ~~Direct messaging~~ | ✅ Done | Conversation + Message entities, V14 migration, 5 backend endpoints. Frontend: /messages list + /messages/[id] thread, chat icon in navbar with unread badge, Message button on shortlisted ideas in dashboard. |
 | ~~Follow creators~~ | ✅ Done | Follow entity, V15 migration, FollowService + FollowController. Publish notifies followers (NEW_IDEA). Frontend: follow/unfollow on profile page. |
 | ~~User profiles~~ | ✅ Done | Bio + social links (website/YouTube/Instagram/Facebook/X) on users. GET /api/users/{id}/profile public. /profile/[id] page. Settings extended with bio + socials. Creator name on idea page links to profile. |
-| Producer role via self-signup | Decided: blocked | Producer is excluded from register page intentionally. Users must upgrade via Settings after registering. |
+| Scout role via self-signup | Decided: request-only | Scout is excluded from register + onboarding. Users request via Settings "Become a Scout" section — email sent to admin for review. |
 | ~~Admin delete user~~ | ✅ Done | Trash icon per row with confirmation. Cascades: refresh tokens → reviews → ideas → user (DB cascades rest). Cannot delete own account. |
 | ~~Feed score ranking~~ | ✅ Done | Composite score: bayesian_avg × log(engagement) × freshness + producer_signal + velocity. V18 migration. Nightly decay job at 03:00. |
 | ~~Admin panel — idea moderation~~ | ✅ Done | Ideas tab in admin panel: list all ideas (any status), search by title, delete any idea (DRAFT or PUBLISHED). Backend: GET /api/ideas/admin/all (ADMIN only) + admin bypasses DRAFT-only restriction on delete. |
 | Video/script file upload | Low | Currently only YouTube/Vimeo URLs supported. No file upload. |
 | ~~AI idea strength score~~ | ✅ Done (needs API key) | AI-generated 1–10 score added to insights generation prompt. Stored in ai_insights.strength_score (V19 migration). Shown as a color-coded badge (green ≥8, yellow ≥5, red <5) in the AI Insights section on idea pages. Null-safe for old insights generated before V19. **TODO: set ANTHROPIC_API_KEY in Render env vars to activate AI features (insights + strength score + writing assistant + recommendations).**|
-| ~~Collaboration system~~ | ✅ Done (needs API key for AI validation) | AI-generated 1–10 score added to insights generation prompt. Stored in ai_insights.strength_score (V19 migration). Shown as a color-coded badge (green ≥8, yellow ≥5, red <5) in the AI Insights section on idea pages. Null-safe for old insights generated before V19. **TODO: set ANTHROPIC_API_KEY in Render env vars to activate AI features (insights + strength score + writing assistant + recommendations).** |
-| Custom producer collections | Low | Multiple shortlists/collections per producer. Currently one global shortlist per producer. |
+| ~~Collaboration system~~ | ✅ Done (needs ANTHROPIC_API_KEY) | V20 migration: skills TEXT on users, collaborations table. AI validates skills (CollaborationService calls Claude API). Non-creators can express interest with a role (free text, AI-validated). Creator sees private collaborator list. Collaboration count shown on idea cards. |
+| ~~Bot protection~~ | ✅ Done | Cloudflare Turnstile CAPTCHA on /register page. Server-side verified via siteverify API in AuthService. Skipped if TURNSTILE_SECRET_KEY not set. Free tier 1M checks/month. |
+| ~~Role rename~~ | ✅ Done | VIEWER→CRITIC, PRODUCER→SCOUT across full stack. V21 migration. Scout is request-only (email to admin). About page updated with Creator/Critic/Scout descriptions. |
+| Custom Scout collections | Low | Multiple shortlists/collections per Scout. Currently one global shortlist per Scout. |
 | Custom email inbox | Low (infra) | Set up hello@criticast.com or contact@criticast.com. Domain is on Squarespace. Plan: ImprovMX free tier (forwards to personal Gmail) → upgrade to Google Workspace later. Zoho free plan no longer available. |
 | Activate Facebook OAuth | Todo (infra) | Code is built. Need to: create app at developers.facebook.com → add Facebook Login product → set redirect URI: https://api.criticast.com/login/oauth2/code/facebook → add FACEBOOK_CLIENT_ID + FACEBOOK_CLIENT_SECRET to Render env vars. |
 | Activate X (Twitter) OAuth | Todo (infra) | Code is built. Need to: create app at developer.twitter.com → enable OAuth 2.0 → set callback URL: https://api.criticast.com/login/oauth2/code/twitter → add TWITTER_CLIENT_ID + TWITTER_CLIENT_SECRET to Render env vars. Note: Twitter does not return email; synthetic placeholder is used. |

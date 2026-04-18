@@ -162,11 +162,11 @@ public class AuthService {
     }
 
     private UserRole parseRole(String role) {
-        if (role == null || role.isBlank()) return UserRole.VIEWER;
+        if (role == null || role.isBlank()) return UserRole.CRITIC;
         try {
             return UserRole.valueOf(role.trim().toUpperCase().replace("-", "_").replace(" ", "_"));
         } catch (Exception e) {
-            return UserRole.VIEWER;
+            return UserRole.CRITIC;
         }
     }
 }
