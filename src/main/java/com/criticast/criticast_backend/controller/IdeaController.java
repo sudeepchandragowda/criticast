@@ -217,7 +217,7 @@ public class IdeaController {
         return ResponseEntity.noContent().build();
     }
 
-    private static final int PREVIEW_CHARS = 300;
+    private static final int PREVIEW_CHARS = 600;
 
     private IdeaResponseDto toDto(Idea idea) {
         int collabCount = collaborationRepository.countByIdeaId(idea.getId());
