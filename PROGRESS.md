@@ -95,18 +95,36 @@
 - `@Lob byte[]` on User.avatar caused Hibernate 7 to use `oid` instead of `bytea` → fixed with `@JdbcTypeCode(SqlTypes.VARBINARY)` (commit 087477d)
 - `HEAD` not in CORS allowed methods → avatar HEAD check silently failed after page reload → added HEAD to CORS config + permitted GET/HEAD /api/users/*/avatar without auth
 
-### PAUSE AWS — Checklist (run when pausing)
-1. Scale ECS to 0: `aws ecs update-service --cluster criticast-cluster --service criticast-backend --desired-count 0 --region ap-south-1`
-2. Stop RDS: `aws rds stop-db-instance --db-instance-identifier criticast-db --region ap-south-1`
-3. Squarespace DNS → remove `api` CNAME (or point elsewhere)
-4. Vercel → update `NEXT_PUBLIC_API_URL` if needed
+### CURRENT STATE (paused)
+- ECS: 0 tasks running
+- RDS: stopped (data intact)
+- ALB: DELETED (must recreate on resume)
 
-### RESUME AWS — Checklist (run when resuming)
+### RESUME AWS — Checklist (run when resuming, ~20 min total)
 1. Start RDS: `aws rds start-db-instance --db-instance-identifier criticast-db --region ap-south-1`
-2. Wait 5 minutes for RDS to become available
-3. Scale ECS to 1: `aws ecs update-service --cluster criticast-cluster --service criticast-backend --desired-count 1 --region ap-south-1`
-4. Squarespace DNS → update `api` CNAME to `criticast-alb-1925678597.ap-south-1.elb.amazonaws.com`
-5. Vercel → set `NEXT_PUBLIC_API_URL` to `https://api.criticast.com`
+2. Wait ~5 min for RDS to become available
+3. Recreate ALB + target group + listeners (see below)
+4. Scale ECS to 1: `aws ecs update-service --cluster criticast-cluster --service criticast-backend --desired-count 1 --region ap-south-1`
+5. Update Squarespace `api` CNAME → new ALB DNS name
+6. Vercel → confirm `NEXT_PUBLIC_API_URL` is `https://api.criticast.com`
+
+### RECREATE ALB (step 3 above)
+```bash
+# 1. Create ALB
+aws elbv2 create-load-balancer --name criticast-alb --subnets subnet-xxxxxx subnet-yyyyyy --security-groups sg-0e2142f73d003a618 --region ap-south-1
+
+# 2. Create target group
+aws elbv2 create-target-group --name criticast-tg --protocol HTTP --port 8080 --vpc-id vpc-xxxxxx --health-check-path /actuator/health --target-type ip --region ap-south-1
+
+# 3. Register ECS service with target group (done automatically when ECS service is updated)
+
+# 4. Create HTTP listener (port 80 → forward to TG)
+aws elbv2 create-listener --load-balancer-arn <ALB_ARN> --protocol HTTP --port 80 --default-actions Type=forward,TargetGroupArn=<TG_ARN> --region ap-south-1
+
+# 5. Create HTTPS listener (port 443 → forward to TG, use existing ACM cert)
+aws elbv2 create-listener --load-balancer-arn <ALB_ARN> --protocol HTTPS --port 443 --certificates CertificateArn=<ACM_CERT_ARN> --default-actions Type=forward,TargetGroupArn=<TG_ARN> --region ap-south-1
+```
+Note: ACM cert ARN and subnet/VPC IDs are in the AWS console. Just say "resume AWS" and we'll do it together step by step.
 
 ### Pending
 - ⬜ Set ANTHROPIC_API_KEY in ECS task definition — AI features (insights, collaboration validation, writing assistant, recommendations) silently broken without it
