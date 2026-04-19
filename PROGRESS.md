@@ -224,7 +224,7 @@ Note: ACM cert ARN and subnet/VPC IDs are in the AWS console. Just say "resume A
 - `PATCH /{id}/publish` — DRAFT → PUBLISHED (owner or ADMIN)
 - `GET /my` — own ideas including drafts (authenticated)
 - `GET /` — browse published: params: search · genre · category · page · size (public)
-- `GET /{id}` — single idea; unauthenticated users get description truncated at 300 chars
+- `GET /{id}` — single idea; unauthenticated users get description truncated at 600 chars
 - `GET /genre/{genre}` — filter by genre (public)
 - `GET /top` — by feed_score DESC (public)
 - `GET /following` — published ideas from creators the user follows, sorted by feed_score (authenticated)
@@ -296,7 +296,7 @@ Note: ACM cert ARN and subnet/VPC IDs are in the AWS console. Just say "resume A
 | `/onboarding` | Onboarding | Role picker for new OAuth users (CRITIC · CREATOR only, Scout is request-only) → calls PATCH /api/users/me/role → redirects to /feed |
 | `/feed` | Feed | Medium-style 3-column layout: category pill filters (All/Content/Business/Product/Creative), idea cards, sidebar with top ideas. Infinite scroll load-more. |
 | `/browse` | Browse | Search bar + genre/category filters + paginated results |
-| `/ideas/[id]` | Idea detail | Full pitch: video embed · rich text description (truncated for guests with gradient gate) · reviews · AI insights · shortlist button (producers) · edit (owner) |
+| `/ideas/[id]` | Idea detail | Full pitch: video embed · rich text description (600 char truncation + gradient gate for guests) · reviews · AI insights · shortlist button (Scouts) · edit (owner) |
 | `/dashboard` | Dashboard | Creator: my ideas list + create idea form (Tiptap editor + AI polish + video URL). Producer: shortlisted ideas section. |
 | `/messages` | Messages | List of conversations with other-party name, idea title, last message, unread badge |
 | `/messages/[id]` | Conversation | Chat thread: bubbles (mine right, theirs left), auto-scroll, send form |
@@ -329,7 +329,7 @@ Note: ACM cert ARN and subnet/VPC IDs are in the AWS console. Just say "resume A
 | `components/Avatar.tsx` | Reusable avatar: shows uploaded photo (GET /{id}/avatar) or initials fallback in gray-900 circle. Size prop controls dimensions. |
 | `components/AppSidebar.tsx` | Fixed sidebar (doesn't scroll with page) · collapse/expand via navbar toggle · state persisted in localStorage · nav items: Home, My ideas, Discover, Profile, Settings · user avatar + name at bottom · category filter on /feed when expanded · desktop-only (md:flex) |
 | `components/BottomNav.tsx` | Mobile-only (md:hidden) fixed bottom tab bar · shown only when logged in · tabs: Home, Browse, Ideas, Messages (unread badge), Profile · active-tab indicator line at top |
-| `app/(app)/layout.tsx` | Client component · listens to sidebar-toggle event · shifts content left margin (pl-60 expanded / pl-20 collapsed) · pb-20 on mobile for bottom nav clearance |
+| `app/(app)/layout.tsx` | Client component · listens to sidebar-toggle event · shifts content margin · checks emailVerified on mount: no token = guest (pass through), token + unverified = VerifyEmailWall, token + verified = normal app |
 | `RichTextEditor` (in dashboard) | Tiptap: bold/italic/lists/blockquotes/headings + AI polish button |
 | `VideoEmbed` | YouTube/Vimeo iframe from URL |
 | `ReviewForm` | 5-star picker + textarea, create + edit mode |
@@ -407,7 +407,8 @@ Note: ACM cert ARN and subnet/VPC IDs are in the AWS console. Just say "resume A
 | Video/script file upload | Low | Currently only YouTube/Vimeo URLs supported. No file upload. |
 | ~~AI idea strength score~~ | ✅ Done (needs ANTHROPIC_API_KEY in ECS) | AI-generated 1–10 score stored in ai_insights.strength_score (V19). Color-coded badge on idea pages. Add ANTHROPIC_API_KEY to task-definition.json to activate. |
 | ~~Collaboration system~~ | ✅ Done (needs ANTHROPIC_API_KEY) | V20 migration: skills TEXT on users, collaborations table. AI validates skills (CollaborationService calls Claude API). Non-creators can express interest with a role (free text, AI-validated). Creator sees private collaborator list. Collaboration count shown on idea cards. |
-| ~~Bot protection~~ | ✅ Done | Cloudflare Turnstile CAPTCHA on /register page. Server-side verified via siteverify API in AuthService. Skipped if TURNSTILE_SECRET_KEY not set. Free tier 1M checks/month. |
+| ~~Bot protection~~ | ✅ Done | Cloudflare Turnstile CAPTCHA on /register page. Site key hardcoded (env var wasn't reaching runtime). Server-side verified via siteverify API in AuthService. Free tier 1M checks/month. |
+| ~~Email verification enforcement~~ | ✅ Done | Backend: EmailVerificationFilter blocks authenticated unverified users on protected endpoints (returns 403 EMAIL_NOT_VERIFIED). CustomUserDetails carries emailVerified flag — no extra DB query. Frontend: AppLayout shows a full-screen VerifyEmailWall with resend button for logged-in unverified users. Guests pass through freely to see truncated idea previews. |
 | ~~Role rename~~ | ✅ Done | VIEWER→CRITIC, PRODUCER→SCOUT across full stack. V21 migration. Scout is request-only (email to admin). About page updated with Creator/Critic/Scout descriptions. |
 | Custom Scout collections | Low | Multiple shortlists/collections per Scout. Currently one global shortlist per Scout. |
 | Custom email inbox | ✅ Done (free tier) | support@criticast.com set up via ImprovMX (forwarding) + Gmail Send As. Used for Scout request notifications and AWS account. |
