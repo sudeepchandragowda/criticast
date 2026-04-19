@@ -410,9 +410,35 @@ Note: ACM cert ARN and subnet/VPC IDs are in the AWS console. Just say "resume A
 | ~~Bot protection~~ | ✅ Done | Cloudflare Turnstile CAPTCHA on /register page. Server-side verified via siteverify API in AuthService. Skipped if TURNSTILE_SECRET_KEY not set. Free tier 1M checks/month. |
 | ~~Role rename~~ | ✅ Done | VIEWER→CRITIC, PRODUCER→SCOUT across full stack. V21 migration. Scout is request-only (email to admin). About page updated with Creator/Critic/Scout descriptions. |
 | Custom Scout collections | Low | Multiple shortlists/collections per Scout. Currently one global shortlist per Scout. |
-| Custom email inbox | Low (infra) | Set up hello@criticast.com or contact@criticast.com. Domain is on Squarespace. Plan: ImprovMX free tier (forwards to personal Gmail) → upgrade to Google Workspace later. Zoho free plan no longer available. |
+| Custom email inbox | ✅ Done (free tier) | support@criticast.com set up via ImprovMX (forwarding) + Gmail Send As. Used for Scout request notifications and AWS account. |
 | Activate Facebook OAuth | Todo (infra) | Code is built. Create app at developers.facebook.com → add Facebook Login → set redirect URI: https://api.criticast.com/login/oauth2/code/facebook → add FACEBOOK_CLIENT_ID + FACEBOOK_CLIENT_SECRET to task-definition.json + redeploy ECS. |
 | Activate X (Twitter) OAuth | Todo (infra) | Code is built. Create app at developer.twitter.com → enable OAuth 2.0 → set callback URL: https://api.criticast.com/login/oauth2/code/twitter → add TWITTER_CLIENT_ID + TWITTER_CLIENT_SECRET to task-definition.json + redeploy ECS. Note: Twitter does not return email — synthetic placeholder used. |
+
+---
+
+## AI PLATFORM ROADMAP
+
+Criticast is being evolved into a full AI-powered idea validation platform. All features use the Anthropic Claude API (already integrated) — no additional infrastructure needed. Cost is pay-per-use (~$0.006 per AI call).
+
+### Already Built
+| Feature | Status |
+|---|---|
+| AI insights (summary, sentiment, key themes, strength score 1–10) | ✅ Live (needs ANTHROPIC_API_KEY in prod) |
+| AI writing assistant (polish pitch in Tiptap editor) | ✅ Live (needs ANTHROPIC_API_KEY in prod) |
+| AI skill validation (collaboration system) | ✅ Live (needs ANTHROPIC_API_KEY in prod) |
+| AI personalized recommendations | ✅ Live (needs ANTHROPIC_API_KEY in prod) |
+
+### Planned AI Features (priority order)
+| Feature | Description |
+|---|---|
+| **AI Critic** | Before going public, get an AI review simulating a harsh critic, a producer, and an investor — three perspectives on one idea |
+| **AI Pitch Builder** | User provides bullet points → AI constructs a full structured pitch. Upgrade of the existing writing assistant. |
+| **Idea Momentum Tracking** | Track strength score over time as reviews come in. Show a graph on the idea page. Creators see if momentum is growing or stalling. |
+| **AI Matchmaking** | Automatically match Creators with Collaborators based on what the idea needs vs what people's skills are |
+| **AI Scout** | AI continuously browses ideas and flags high-potential ones to human Scouts. Scouts get a weekly curated shortlist. |
+| **Market Fit Analysis** | AI analyses all ideas in a category and surfaces gaps and opportunities. Visible to all users. |
+| **Trend Detection** | Identify which genres, themes, and categories are gaining traction. Helps creators time their pitches. |
+| **Pitch-to-Script** | For content ideas — AI expands a shortlisted idea into a full treatment or episode outline |
 
 ---
 
