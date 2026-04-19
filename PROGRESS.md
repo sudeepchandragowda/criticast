@@ -361,7 +361,7 @@ Note: ACM cert ARN and subnet/VPC IDs are in the AWS console. Just say "resume A
 - From: noreply@criticast.com
 - **Verification email** — sent on register, 24h token link → `https://criticast.com/verify-email?token=`
 - **Shortlist notification** — sent to creator when a Scout shortlists their idea, links to idea page
-- **Scout access request** — sent to sudeepchandrabs@gmail.com when a user requests Scout role via settings
+- **Scout access request** — sent to support@criticast.com when a user requests Scout role via settings
 - Fails silently if `RESEND_API_KEY` not set
 
 ---

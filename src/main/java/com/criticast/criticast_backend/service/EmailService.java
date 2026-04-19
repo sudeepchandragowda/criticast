@@ -95,7 +95,7 @@ public class EmailService {
         }
         Map<String, Object> body = Map.of(
                 "from", "Criticast <noreply@criticast.com>",
-                "to", List.of("sudeepchandrabs@gmail.com"),
+                "to", List.of("support@criticast.com"),
                 "subject", "Scout Access Request from " + requesterName,
                 "html", """
                         <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:32px">
