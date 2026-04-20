@@ -74,7 +74,8 @@
 3. EC2: `sudo systemctl restart criticast`
 
 ### Pending
-- ⬜ Set real ANTHROPIC_API_KEY in ~/.env on EC2 — AI features currently use placeholder
+- ✅ AI features active — using Groq (llama-3.3-70b-versatile, free tier) via GROQ_API_KEY in ~/.env
+- ✅ ANTHROPIC_API_KEY in ~/.env — kept for future switch back to Anthropic when going live
 - ⬜ Facebook OAuth credentials → add to ~/.env on EC2
 - ⬜ X (Twitter) OAuth credentials → add to ~/.env on EC2
 
@@ -86,16 +87,17 @@
 
 ## TECH STACK
 
-**Backend:** Spring Boot 4.0.1 · Java 23 · PostgreSQL 16 · Spring Security 7 (JWT stateless + OAuth2) · Spring Data JPA / Hibernate 7 · JJWT 0.12.6 · SpringDoc OpenAPI 2.6.0 · RestClient (Anthropic API) · Bucket4j 8.10.1 (rate limiting) · Testcontainers 1.20.4 · Resend (email) · Flyway 10
+**Backend:** Spring Boot 4.0.1 · Java 23 · PostgreSQL 16 · Spring Security 7 (JWT stateless + OAuth2) · Spring Data JPA / Hibernate 7 · JJWT 0.12.6 · SpringDoc OpenAPI 2.6.0 · RestClient · Groq API (llama-3.3-70b-versatile, free tier) · Bucket4j 8.10.1 (rate limiting) · Testcontainers 1.20.4 · Resend (email) · Flyway 10
 
 **Frontend:** Next.js 16.2.1 · React 19 · TypeScript · Tailwind CSS v4 · Axios · Tiptap (rich text editor) · shadcn/ui · App Router (NOT Pages Router)
 
 ---
 
-## DATABASE — Flyway Migrations (20 total)
+## DATABASE — Flyway Migrations (22 total)
 
 | Migration | What it does |
 |---|---|
+| V22 | Add visual_pitch_json TEXT + visual_pitch_generated_at TIMESTAMP to ideas |
 | V21 | Rename roles: VIEWER→CRITIC, PRODUCER→SCOUT. Drops old role check constraint, updates all rows, re-adds constraint with CREATOR/CRITIC/SCOUT/ADMIN |
 | V20 | Add skills TEXT to users + collaborations table (user_id, idea_id, role, unique per trio) |
 | V19 | Add strength_score INT to ai_insights |
@@ -191,10 +193,12 @@
 - `GET /` — my full shortlist
 - `GET /idea/{ideaId}/producers` — list of {id, name} of Scouts who shortlisted this idea (creator or ADMIN only, 403 otherwise)
 
-### AI `/api/ideas/{id}/insights` and `/api/ai`
-- `POST /api/ideas/{id}/insights` — generate: summary · sentiment JSON · keyThemes JSON · producerRecommendation · strengthScore 1–10 (Claude claude-sonnet-4-6)
+### AI `/api/ideas/{id}/insights`, `/api/ai`, `/api/ideas/{id}/visual-pitch`
+- `POST /api/ideas/{id}/insights` — generate: summary · sentiment JSON · keyThemes JSON · producerRecommendation · strengthScore 1–10
 - `GET /api/ideas/{id}/insights` — cached; `isStale=true` if new reviews since last generation
 - `POST /api/ai/assist` — AI writing assistant: polish HTML pitch text (no auth required)
+- `POST /api/ideas/{id}/visual-pitch` — generate + cache category-specific slide deck JSON (authenticated)
+- `GET /api/ideas/{id}/visual-pitch` — serve cached visual pitch (public)
 
 ### Follows `/api/follows`
 - `POST /{creatorId}` — follow a creator (authenticated, cannot follow yourself)
@@ -227,9 +231,11 @@
 | `security/RateLimitFilter.java` | 20 req/min per IP on /api/auth/** |
 | `service/EmailService.java` | Resend integration: verification email + shortlist notification. Fails silently if RESEND_API_KEY not set |
 | `service/NotificationService.java` | Creates in-app notifications on shortlist and review events |
-| `service/AiInsightService.java` | Calls Claude API to generate insights; caches result; stale detection |
+| `service/AiClient.java` | Shared AI HTTP client (Groq API, OpenAI-compatible). Injected by all AI services. |
+| `service/AiInsightService.java` | Calls AI to generate insights; caches result; stale detection |
 | `service/AiRecommendationService.java` | AI-personalized idea recommendations |
 | `service/AiWritingAssistantService.java` | AI polish endpoint for Tiptap editor |
+| `service/VisualPitchService.java` | Generates category-specific slide JSON (CONTENT/BUSINESS/PRODUCT/CREATIVE prompts); caches in ideas table |
 | `service/FeedScoreService.java` | Composite ranking: bayesian_avg × log(engagement) × freshness + producer_signal + velocity. Triggered on review/shortlist events. Nightly @Scheduled decay at 03:00. |
 | `config/FlywayConfig.java` | Explicit Flyway config (auto-config disabled) |
 
@@ -246,7 +252,7 @@
 | `/onboarding` | Onboarding | Role picker for new OAuth users (CRITIC · CREATOR only, Scout is request-only) → calls PATCH /api/users/me/role → redirects to /feed |
 | `/feed` | Feed | Medium-style 3-column layout: category pill filters (All/Content/Business/Product/Creative), idea cards, sidebar with top ideas. Infinite scroll load-more. |
 | `/browse` | Browse | Search bar + genre/category filters + paginated results |
-| `/ideas/[id]` | Idea detail | Full pitch: video embed · rich text description (600 char truncation + gradient gate for guests) · reviews · AI insights · shortlist button (Scouts) · edit (owner) |
+| `/ideas/[id]` | Idea detail | Full pitch: video embed · Read/✦ Visual Pitch tabs · rich text description (600 char truncation + gradient gate for guests) · animated slide deck (authenticated) · reviews · AI insights · shortlist button (Scouts) · edit (owner) |
 | `/dashboard` | Dashboard | Creator: my ideas list + create idea form (Tiptap editor + AI polish + video URL). Producer: shortlisted ideas section. |
 | `/messages` | Messages | List of conversations with other-party name, idea title, last message, unread badge |
 | `/messages/[id]` | Conversation | Chat thread: bubbles (mine right, theirs left), auto-scroll, send form |
@@ -291,7 +297,7 @@
 
 ## FRONTEND — All API Functions (`lib/api.ts`)
 
-`getTopIdeas` · `getIdeaById` · `getIdeasByGenre` · `login` · `register` · `getMe` · `getMyIdeas` · `createIdea` · `updateIdea` · `publishIdea` · `addShortlist` · `removeShortlist` · `checkShortlist` · `getMyShortlists` · `getIdeaShortlisters` · `deleteIdea` · `browseIdeas` · `getFollowingFeed` · `getNotifications` · `getUnreadCount` · `markAllNotificationsRead` · `avatarUrl` · `uploadAvatar` · `deleteAvatar` · `getUserProfile` · `updateProfile` · `followUser` · `unfollowUser` · `checkFollowStatus` · `getUserFollowers` · `getUserFollowing` · `startOrGetConversation` · `getConversations` · `getMessageThread` · `sendMessage` · `getMessageUnreadCount` · `adminGetAllUsers` · `adminSetRole` · `adminDeleteUser` · `assistWriting`
+`getTopIdeas` · `getIdeaById` · `getIdeasByGenre` · `login` · `register` · `getMe` · `getMyIdeas` · `createIdea` · `updateIdea` · `publishIdea` · `addShortlist` · `removeShortlist` · `checkShortlist` · `getMyShortlists` · `getIdeaShortlisters` · `deleteIdea` · `browseIdeas` · `getFollowingFeed` · `getNotifications` · `getUnreadCount` · `markAllNotificationsRead` · `avatarUrl` · `uploadAvatar` · `deleteAvatar` · `getUserProfile` · `updateProfile` · `followUser` · `unfollowUser` · `checkFollowStatus` · `getUserFollowers` · `getUserFollowing` · `startOrGetConversation` · `getConversations` · `getMessageThread` · `sendMessage` · `getMessageUnreadCount` · `adminGetAllUsers` · `adminSetRole` · `adminDeleteUser` · `assistWriting` · `generateVisualPitch` · `getVisualPitch`
 
 ---
 
@@ -364,24 +370,28 @@
 | Custom email inbox | ✅ Done (free tier) | support@criticast.com set up via ImprovMX (forwarding) + Gmail Send As. Used for Scout request notifications and AWS account. |
 | Activate Facebook OAuth | Todo (infra) | Code is built. Create app at developers.facebook.com → add Facebook Login → set redirect URI: https://api.criticast.com/login/oauth2/code/facebook → add FACEBOOK_CLIENT_ID + FACEBOOK_CLIENT_SECRET to task-definition.json + redeploy ECS. |
 | Activate X (Twitter) OAuth | Todo (infra) | Code is built. Create app at developer.twitter.com → enable OAuth 2.0 → set callback URL: https://api.criticast.com/login/oauth2/code/twitter → add TWITTER_CLIENT_ID + TWITTER_CLIENT_SECRET to task-definition.json + redeploy ECS. Note: Twitter does not return email — synthetic placeholder used. |
+| ~~Visual Pitch Builder~~ | ✅ Done | AI generates a category-specific animated slide deck from idea content. POST /api/ideas/{id}/visual-pitch (generates + caches), GET /api/ideas/{id}/visual-pitch (serve). Frontend: Read/✦ Visual Pitch tabs on idea page. V22 migration: visual_pitch_json + visual_pitch_generated_at on ideas. Uses Groq. |
+| Recommendations on feed | Next | Backend done: GET /api/ideas/recommendations returns AI-personalized list. Frontend needs a "Recommended for you" section on /feed. |
 
 ---
 
 ## AI PLATFORM ROADMAP
 
-Criticast is being evolved into a full AI-powered idea validation platform. All features use the Anthropic Claude API (already integrated) — no additional infrastructure needed. Cost is pay-per-use (~$0.006 per AI call).
+Criticast is being evolved into a full AI-powered idea validation platform. All features use the shared `AiClient.java` (Groq API, llama-3.3-70b-versatile, free tier) — active in production. ANTHROPIC_API_KEY is also in `.env` on EC2 for a future switch back to Claude.
 
 ### Already Built
 | Feature | Status |
 |---|---|
-| AI insights (summary, sentiment, key themes, strength score 1–10) | ✅ Live (needs ANTHROPIC_API_KEY in prod) |
-| AI writing assistant (polish pitch in Tiptap editor) | ✅ Live (needs ANTHROPIC_API_KEY in prod) |
-| AI skill validation (collaboration system) | ✅ Live (needs ANTHROPIC_API_KEY in prod) |
-| AI personalized recommendations | ✅ Live (needs ANTHROPIC_API_KEY in prod) |
+| AI insights (summary, sentiment, key themes, strength score 1–10) | ✅ Live (Groq, active) |
+| AI writing assistant (polish pitch in Tiptap editor) | ✅ Live (Groq, active) |
+| AI skill validation (collaboration system) | ✅ Live (Groq, active) |
+| AI personalized recommendations | ✅ Live (Groq, active in prod) |
+| Visual Pitch Builder | ✅ Live (Groq, active in prod) — category-specific animated slide deck from idea content |
 
 ### Planned AI Features (priority order)
 | Feature | Description |
 |---|---|
+| **Recommendations on feed** | Surface `GET /api/ideas/recommendations` on the frontend feed — "Recommended for you" section (backend done, needs frontend) |
 | **AI Critic** | Before going public, get an AI review simulating a harsh critic, a producer, and an investor — three perspectives on one idea |
 | **AI Pitch Builder** | User provides bullet points → AI constructs a full structured pitch. Upgrade of the existing writing assistant. |
 | **Idea Momentum Tracking** | Track strength score over time as reviews come in. Show a graph on the idea page. Creators see if momentum is growing or stalling. |
@@ -561,6 +571,13 @@ Reasoning:
 
 ### Frontend (criticast-frontend)
 ```
+360857b feat: visual pitch view — Read/Pitch tab on idea page with animated slide deck
+bc151ec feat: increase truncation gate height from max-h-44 to max-h-72
+5fdaf7e fix: allow guests to browse idea pages — verification wall only for logged-in unverified users
+5908f30 feat: block unverified users from app with email verification wall
+2d57965 fix: hardcode Turnstile site key — env var not available at runtime in Vercel
+e1c3081 feat: rename VIEWER→Critic, PRODUCER→Scout across frontend + Scout request + About page roles
+56fb625 feat: Cloudflare Turnstile CAPTCHA on register page
 49c35ca feat: collaboration system frontend — skills on profile, show interest on ideas, count on cards
 93552fe feat: profile picture crop/reposition on settings page
 3c21fab feat: show AI strength score badge on idea page + typed AiInsight + fix Idea.status type
@@ -602,6 +619,13 @@ c343a31 feat: show truncation gate on idea page for unauthenticated visitors
 
 ### Backend (criticast-backend)
 ```
+13466cb feat: switch AI provider to Groq (free tier, llama-3.3-70b-versatile)
+5fcd866 feat: switch AI provider from Anthropic to Google Gemini (free tier)
+5083448 feat: visual pitch builder — AI generates category-specific slide deck from idea
+0d14843 docs: update PROGRESS.md with email verification, Turnstile fix, 600 char preview
+53661b7 feat: increase guest preview from 300 to 600 chars
+704b8ff feat: rename roles VIEWER→CRITIC, PRODUCER→SCOUT + Scout request + Turnstile CAPTCHA
+704b8ff feat: enforce email verification before platform access
 9b7fd91 feat: collaboration system — skills on profiles + interest on ideas (V20 migration, AI validation)
 58ccec6 feat: AI strength score (1–10) on idea insights — V19 migration, updated prompt, entity, and DTO
 e9a7d64 feat: admin idea moderation — GET /api/ideas/admin/all + admin can delete published ideas
