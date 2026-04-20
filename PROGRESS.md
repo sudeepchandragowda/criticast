@@ -250,7 +250,7 @@
 | `/register` | Register | Signup with role selection (CRITIC or CREATOR only — Scout excluded from self-signup, must request via Settings). Cloudflare Turnstile CAPTCHA required to submit. |
 | `/auth/callback` | CallbackContent | Reads token/refreshToken/userId/isNewUser from URL params → stores in localStorage → routes to /onboarding if isNewUser=true, else /feed |
 | `/onboarding` | Onboarding | Role picker for new OAuth users (CRITIC · CREATOR only, Scout is request-only) → calls PATCH /api/users/me/role → redirects to /feed |
-| `/feed` | Feed | Medium-style 3-column layout: category pill filters (All/Content/Business/Product/Creative), idea cards, sidebar with top ideas. Infinite scroll load-more. |
+| `/feed` | Feed | Three tabs: For you (category pills + infinite scroll) · ✦ Recommended (AI-personalized, lazy-loaded, reason shown per card) · Following. Sidebar: top picks + pitch CTA. |
 | `/browse` | Browse | Search bar + genre/category filters + paginated results |
 | `/ideas/[id]` | Idea detail | Full pitch: video embed · Read/✦ Visual Pitch tabs · rich text description (600 char truncation + gradient gate for guests) · animated slide deck (authenticated) · reviews · AI insights · shortlist button (Scouts) · edit (owner) |
 | `/dashboard` | Dashboard | Creator: my ideas list + create idea form (Tiptap editor + AI polish + video URL). Producer: shortlisted ideas section. |
@@ -297,7 +297,7 @@
 
 ## FRONTEND — All API Functions (`lib/api.ts`)
 
-`getTopIdeas` · `getIdeaById` · `getIdeasByGenre` · `login` · `register` · `getMe` · `getMyIdeas` · `createIdea` · `updateIdea` · `publishIdea` · `addShortlist` · `removeShortlist` · `checkShortlist` · `getMyShortlists` · `getIdeaShortlisters` · `deleteIdea` · `browseIdeas` · `getFollowingFeed` · `getNotifications` · `getUnreadCount` · `markAllNotificationsRead` · `avatarUrl` · `uploadAvatar` · `deleteAvatar` · `getUserProfile` · `updateProfile` · `followUser` · `unfollowUser` · `checkFollowStatus` · `getUserFollowers` · `getUserFollowing` · `startOrGetConversation` · `getConversations` · `getMessageThread` · `sendMessage` · `getMessageUnreadCount` · `adminGetAllUsers` · `adminSetRole` · `adminDeleteUser` · `assistWriting` · `generateVisualPitch` · `getVisualPitch`
+`getTopIdeas` · `getIdeaById` · `getIdeasByGenre` · `login` · `register` · `getMe` · `getMyIdeas` · `createIdea` · `updateIdea` · `publishIdea` · `addShortlist` · `removeShortlist` · `checkShortlist` · `getMyShortlists` · `getIdeaShortlisters` · `deleteIdea` · `browseIdeas` · `getFollowingFeed` · `getNotifications` · `getUnreadCount` · `markAllNotificationsRead` · `avatarUrl` · `uploadAvatar` · `deleteAvatar` · `getUserProfile` · `updateProfile` · `followUser` · `unfollowUser` · `checkFollowStatus` · `getUserFollowers` · `getUserFollowing` · `startOrGetConversation` · `getConversations` · `getMessageThread` · `sendMessage` · `getMessageUnreadCount` · `adminGetAllUsers` · `adminSetRole` · `adminDeleteUser` · `assistWriting` · `generateVisualPitch` · `getVisualPitch` · `getRecommendations`
 
 ---
 
@@ -371,7 +371,7 @@
 | Activate Facebook OAuth | Todo (infra) | Code is built. Create app at developers.facebook.com → add Facebook Login → set redirect URI: https://api.criticast.com/login/oauth2/code/facebook → add FACEBOOK_CLIENT_ID + FACEBOOK_CLIENT_SECRET to task-definition.json + redeploy ECS. |
 | Activate X (Twitter) OAuth | Todo (infra) | Code is built. Create app at developer.twitter.com → enable OAuth 2.0 → set callback URL: https://api.criticast.com/login/oauth2/code/twitter → add TWITTER_CLIENT_ID + TWITTER_CLIENT_SECRET to task-definition.json + redeploy ECS. Note: Twitter does not return email — synthetic placeholder used. |
 | ~~Visual Pitch Builder~~ | ✅ Done | AI generates a category-specific animated slide deck from idea content. POST /api/ideas/{id}/visual-pitch (generates + caches), GET /api/ideas/{id}/visual-pitch (serve). Frontend: Read/✦ Visual Pitch tabs on idea page. V22 migration: visual_pitch_json + visual_pitch_generated_at on ideas. Uses Groq. |
-| Recommendations on feed | Next | Backend done: GET /api/ideas/recommendations returns AI-personalized list. Frontend needs a "Recommended for you" section on /feed. |
+| ~~Recommendations on feed~~ | ✅ Done | New "✦ Recommended" tab on /feed. Calls GET /api/ideas/recommendations (lazy-loaded, cached per session). Shows AI reason below each card in indigo italic. Empty state prompts user to review ideas first. |
 
 ---
 
@@ -391,7 +391,6 @@ Criticast is being evolved into a full AI-powered idea validation platform. All 
 ### Planned AI Features (priority order)
 | Feature | Description |
 |---|---|
-| **Recommendations on feed** | Surface `GET /api/ideas/recommendations` on the frontend feed — "Recommended for you" section (backend done, needs frontend) |
 | **AI Critic** | Before going public, get an AI review simulating a harsh critic, a producer, and an investor — three perspectives on one idea |
 | **AI Pitch Builder** | User provides bullet points → AI constructs a full structured pitch. Upgrade of the existing writing assistant. |
 | **Idea Momentum Tracking** | Track strength score over time as reviews come in. Show a graph on the idea page. Creators see if momentum is growing or stalling. |
@@ -571,6 +570,7 @@ Reasoning:
 
 ### Frontend (criticast-frontend)
 ```
+08eefbe feat: add AI Recommended tab to feed — personalized picks with reason
 360857b feat: visual pitch view — Read/Pitch tab on idea page with animated slide deck
 bc151ec feat: increase truncation gate height from max-h-44 to max-h-72
 5fdaf7e fix: allow guests to browse idea pages — verification wall only for logged-in unverified users
