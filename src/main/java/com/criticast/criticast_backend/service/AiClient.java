@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Shared AI client — calls Google Gemini API.
+ * Shared AI client — calls Groq API (OpenAI-compatible).
  * Injected by all AI services instead of each having its own HTTP call.
  */
 @Service
@@ -21,10 +21,10 @@ public class AiClient {
     private final RestClient restClient;
     private final ObjectMapper objectMapper;
 
-    @Value("${gemini.api.key:}")
+    @Value("${groq.api.key:}")
     private String apiKey;
 
-    @Value("${gemini.model:gemini-2.0-flash}")
+    @Value("${groq.model:llama-3.3-70b-versatile}")
     private String model;
 
     public AiClient() {
@@ -37,7 +37,7 @@ public class AiClient {
     }
 
     /**
-     * Sends a prompt to Gemini and returns the text response.
+     * Sends a prompt to Groq and returns the text response.
      *
      * @param prompt    The full prompt string
      * @param maxTokens Max output tokens
@@ -45,33 +45,26 @@ public class AiClient {
      */
     public String call(String prompt, int maxTokens) {
         if (!isConfigured()) {
-            throw new BadRequestException("AI service is not configured. Set GEMINI_API_KEY environment variable.");
+            throw new BadRequestException("AI service is not configured. Set GROQ_API_KEY environment variable.");
         }
 
         Map<String, Object> body = Map.of(
-                "contents", List.of(
-                        Map.of("parts", List.of(Map.of("text", prompt)))
-                ),
-                "generationConfig", Map.of("maxOutputTokens", maxTokens)
+                "model", model,
+                "max_tokens", maxTokens,
+                "messages", List.of(Map.of("role", "user", "content", prompt))
         );
 
         try {
-            String uri = "https://generativelanguage.googleapis.com/v1beta/models/"
-                    + model + ":generateContent?key=" + apiKey;
-
             String responseBody = restClient.post()
-                    .uri(uri)
+                    .uri("https://api.groq.com/openai/v1/chat/completions")
+                    .header("Authorization", "Bearer " + apiKey)
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(body)
                     .retrieve()
                     .body(String.class);
 
             JsonNode root = objectMapper.readTree(responseBody);
-            return root
-                    .get("candidates").get(0)
-                    .get("content")
-                    .get("parts").get(0)
-                    .get("text").asText();
+            return root.get("choices").get(0).get("message").get("content").asText();
         } catch (BadRequestException e) {
             throw e;
         } catch (Exception e) {
