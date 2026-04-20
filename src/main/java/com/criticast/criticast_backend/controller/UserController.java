@@ -1,16 +1,19 @@
 package com.criticast.criticast_backend.controller;
 
 import com.criticast.criticast_backend.dto.IdeaResponseDto;
+import com.criticast.criticast_backend.dto.ScoutRequestDto;
 import com.criticast.criticast_backend.dto.ShortlisterDto;
 import com.criticast.criticast_backend.dto.UpdateProfileDto;
 import com.criticast.criticast_backend.dto.UpdateRoleDto;
 import com.criticast.criticast_backend.dto.UserProfileDto;
 import com.criticast.criticast_backend.dto.UserResponseDto;
 import com.criticast.criticast_backend.entity.Idea;
+import com.criticast.criticast_backend.entity.ScoutRequest;
 import com.criticast.criticast_backend.entity.User;
 import com.criticast.criticast_backend.exception.BadRequestException;
 import com.criticast.criticast_backend.exception.NotFoundException;
 import com.criticast.criticast_backend.repository.FollowRepository;
+import com.criticast.criticast_backend.repository.ScoutRequestRepository;
 import com.criticast.criticast_backend.service.CollaborationService;
 import com.criticast.criticast_backend.service.EmailService;
 import com.criticast.criticast_backend.service.IdeaService;
@@ -37,15 +40,17 @@ public class UserController {
     private final FollowRepository followRepository;
     private final CollaborationService collaborationService;
     private final EmailService emailService;
+    private final ScoutRequestRepository scoutRequestRepository;
 
     public UserController(UserService userService, IdeaService ideaService,
                           FollowRepository followRepository, CollaborationService collaborationService,
-                          EmailService emailService) {
+                          EmailService emailService, ScoutRequestRepository scoutRequestRepository) {
         this.userService = userService;
         this.ideaService = ideaService;
         this.followRepository = followRepository;
         this.collaborationService = collaborationService;
         this.emailService = emailService;
+        this.scoutRequestRepository = scoutRequestRepository;
     }
 
     @GetMapping("/me")
@@ -83,10 +88,27 @@ public class UserController {
         User user = userService.getByEmail(auth.getName());
         String message = body.getOrDefault("message", "").trim();
         if (message.isBlank()) {
-            throw new com.criticast.criticast_backend.exception.BadRequestException("Please include a message with your request.");
+            throw new BadRequestException("Please include a message with your request.");
         }
+        if (scoutRequestRepository.existsByUserIdAndStatus(user.getId(), "PENDING")) {
+            throw new BadRequestException("You already have a pending Scout request.");
+        }
+        ScoutRequest req = new ScoutRequest();
+        req.setUser(user);
+        req.setMessage(message);
+        scoutRequestRepository.save(req);
         emailService.sendScoutRequest(user.getEmail(), user.getName(), message);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/me/scout-request")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ScoutRequestDto> getMyScoutRequest(Authentication auth) {
+        User user = userService.getByEmail(auth.getName());
+        return scoutRequestRepository.findByUserIdAndStatus(user.getId(), "PENDING")
+                .map(this::toScoutRequestDto)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.noContent().build());
     }
 
     // Public: profile page
@@ -205,6 +227,50 @@ public class UserController {
             @Valid @RequestBody UpdateRoleDto dto
     ) {
         return ResponseEntity.ok(toDto(userService.adminSetRole(id, dto.getRole())));
+    }
+
+    // ── Admin: Scout Requests ──────────────────────────────────────────────────
+
+    @GetMapping("/admin/scout-requests")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<List<ScoutRequestDto>> adminGetScoutRequests(
+            @RequestParam(defaultValue = "PENDING") String status
+    ) {
+        List<ScoutRequest> requests = status.equals("ALL")
+                ? scoutRequestRepository.findAllByOrderByCreatedAtDesc()
+                : scoutRequestRepository.findByStatusOrderByCreatedAtDesc(status.toUpperCase());
+        return ResponseEntity.ok(requests.stream().map(this::toScoutRequestDto).toList());
+    }
+
+    @PostMapping("/admin/scout-requests/{id}/approve")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ScoutRequestDto> adminApproveScoutRequest(@PathVariable Long id) {
+        ScoutRequest req = scoutRequestRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Scout request not found"));
+        req.setStatus("APPROVED");
+        req.setReviewedAt(java.time.LocalDateTime.now());
+        scoutRequestRepository.save(req);
+        userService.adminSetRole(req.getUser().getId(), "SCOUT");
+        return ResponseEntity.ok(toScoutRequestDto(req));
+    }
+
+    @PostMapping("/admin/scout-requests/{id}/reject")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ScoutRequestDto> adminRejectScoutRequest(@PathVariable Long id) {
+        ScoutRequest req = scoutRequestRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Scout request not found"));
+        req.setStatus("REJECTED");
+        req.setReviewedAt(java.time.LocalDateTime.now());
+        scoutRequestRepository.save(req);
+        return ResponseEntity.ok(toScoutRequestDto(req));
+    }
+
+    private ScoutRequestDto toScoutRequestDto(ScoutRequest req) {
+        User u = req.getUser();
+        return new ScoutRequestDto(
+                req.getId(), u.getId(), u.getName(), u.getEmail(),
+                req.getMessage(), req.getStatus(), req.getCreatedAt(), req.getReviewedAt()
+        );
     }
 
     private UserResponseDto toDto(User user) {
