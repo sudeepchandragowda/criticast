@@ -10,7 +10,7 @@
 
 | Item | Value |
 |---|---|
-| Backend URL | https://api.criticast.com (AWS ECS Fargate + ALB + RDS PostgreSQL, ap-south-1) |
+| Backend URL | https://api.criticast.com (AWS EC2 t3.micro + Nginx + RDS PostgreSQL, ap-south-1) |
 | Frontend URL | https://www.criticast.com (Vercel) |
 | Backend local | ~/Desktop/criticast-backend |
 | Frontend local | ~/Developer/criticast-frontend |
@@ -19,118 +19,68 @@
 
 ---
 
-## AWS MIGRATION — In Progress
+## AWS SETUP — New Account (EC2 Free Tier)
 
-**Target architecture:** ECR → ECS Fargate → RDS PostgreSQL → ALB → Route53 (api.criticast.com)
-**Region:** ap-south-1 (Mumbai) — chosen for India/Karnataka target audience
-**Frontend:** Stays on Vercel
+**Architecture:** EC2 t3.micro + Nginx (reverse proxy) + RDS db.t3.micro + Let's Encrypt SSL
+**Region:** ap-south-1 (Mumbai)
+**Free tier expires:** ~183 days from setup (account created April 2026)
+**Scale-up path when free tier ends:** EC2 → ECS Fargate, Nginx → ALB
 
-### AWS Account
+### AWS Account (new — support@criticast.com)
 | Item | Value |
 |---|---|
-| Account ID | 471112903118 |
-| Root email | (your personal email) |
-| IAM user | criticast-admin |
+| Account ID | 834551938346 |
+| Root email | support@criticast.com |
 | Region | ap-south-1 (Mumbai) |
 
-### IAM User (criticast-admin)
-- ✅ Created with console access + custom password
-- ✅ Policies attached: AmazonEC2FullAccess, AmazonRDSFullAccess, AmazonECS_FullAccess, AmazonEC2ContainerRegistryFullAccess, ElasticLoadBalancingFullAccess, CloudWatchFullAccessV2, IAMFullAccess
-- ✅ Access keys created + AWS CLI configured (`aws configure` done, region ap-south-1, output json)
-- ✅ CLI verified: `aws sts get-caller-identity` returns criticast-admin
+### EC2
+| Item | Value |
+|---|---|
+| Instance type | t3.micro (free tier eligible in ap-south-1) |
+| Public IP | 13.205.250.246 (Elastic IP — stable) |
+| SSH key | ~/.ssh/criticast-key.pem |
+| OS | Amazon Linux 2023 |
+| Java | Amazon Corretto 23 |
+| App JAR | /home/ec2-user/app.jar |
+| Env file | /home/ec2-user/.env |
+| Service | systemd: criticast.service (auto-restart on boot) |
 
-### ECR (Elastic Container Registry)
-- ✅ Repository created: `criticast-backend`
-- ✅ Repository URI: `471112903118.dkr.ecr.ap-south-1.amazonaws.com/criticast-backend`
-- ✅ Docker image built (multi-stage: Maven build → JRE runtime) and pushed to ECR
-- ✅ Image tag: `471112903118.dkr.ecr.ap-south-1.amazonaws.com/criticast-backend:latest`
+### RDS
+| Item | Value |
+|---|---|
+| Instance | criticast-db · db.t3.micro · PostgreSQL 16 · 20GB gp2 |
+| Endpoint | criticast-db.cr0eu4q8e2i1.ap-south-1.rds.amazonaws.com |
+| DB name | criticastdb |
+| Master user | criticast |
+| Password | Criticast2026!Secure |
 
-### RDS (PostgreSQL)
-- ✅ Instance created: `criticast-db`
-- ✅ Engine: PostgreSQL 16 · db.t3.micro · 20GB gp2 · ap-south-1
-- ✅ DB name: `criticastdb` · Master user: `criticast`
-- ✅ Status: `available`
-- ✅ Publicly accessible: true (will lock down via Security Group after ECS setup)
-- ⏳ Endpoint: run `aws rds describe-db-instances --db-instance-identifier criticast-db --query 'DBInstances[0].Endpoint.Address' --region ap-south-1` to retrieve
+### Nginx
+- Reverse proxy: port 80/443 → localhost:8080
+- SSL: Let's Encrypt via Certbot (auto-renews)
+- Config: /etc/nginx/conf.d/criticast.conf
+- Passes X-Forwarded-Proto: $scheme header (required for OAuth redirect URI to use https://)
 
-### ECS Fargate
-- ✅ Execution role created: `ecsTaskExecutionRole` (ECR pull + CloudWatch logs)
-- ✅ Cluster created: `criticast-cluster`
-- ✅ Task definition registered: `criticast-backend:2` (cpu 512, memory 1024, port 8080)
-- ✅ Fargate service running: 1/1 tasks healthy
-- ✅ All 19 Flyway migrations applied on first boot
-- ✅ Verified: `curl http://13.200.19.239:8080/api/stats` returns `{"publishedIdeas":0,"totalReviews":0}`
-- Note: ECS public IP changes on every redeploy — ALB needed for stable URL
+### DNS
+- Squarespace: A record `api` → 13.205.250.246 (replaced old ALB CNAME)
 
-### Security Groups
-- ECS SG: `sg-0507f685d7a6a8648` — inbound 8080 from 0.0.0.0/0, all outbound
-- RDS SG: `sg-03287c3846f296ea7` — inbound 5432 from ECS SG + VPC CIDR 172.31.0.0/16
+### Google OAuth
+- Authorized redirect URI: https://api.criticast.com/login/oauth2/code/google ✅
+- Authorized JavaScript origin: https://www.criticast.com ✅
+- Spring Boot: SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_REDIRECT__URI set in .env
 
-### ALB (Application Load Balancer)
-- ✅ ALB created: `criticast-alb`
-- ✅ ALB DNS: `criticast-alb-1925678597.ap-south-1.elb.amazonaws.com`
-- ✅ ALB SG: `sg-0e2142f73d003a618` — inbound 80 + 443 from 0.0.0.0/0
-- ✅ Target group: `criticast-tg` — HTTP 8080, health check `/actuator/health`
-- ✅ HTTP listener (port 80) → forwards to target group
-- ✅ HTTPS listener (port 443) → forwards to target group with ACM certificate
-- ✅ ACM certificate issued for `api.criticast.com`
-- ✅ ECS service recreated with ALB attached
-- ✅ Verified: `curl https://api.criticast.com/api/stats` (pending DNS propagation)
-
-### Next Steps (in order)
-1. ✅ Authenticate Docker to ECR + build + push image
-2. ✅ Create RDS PostgreSQL instance (ap-south-1, db.t3.micro)
-3. ✅ Create ECS execution IAM role
-4. ✅ Create ECS cluster + task definition + Fargate service — backend live
-5. ✅ Create ALB + target group + HTTP/HTTPS listeners
-6. ✅ ACM certificate issued for api.criticast.com
-7. ✅ Squarespace `api` CNAME → ALB DNS
-8. ✅ Verified https://api.criticast.com/api/stats works
-9. ✅ Vercel NEXT_PUBLIC_API_URL already pointed to https://api.criticast.com
-10. ✅ Full frontend flow tested — registration, login, feed, profile picture upload all working
-11. ✅ ECS SG locked down — port 8080 only accepts traffic from ALB SG (sg-0e2142f73d003a618)
-12. ✅ Migration complete — Render decommissioned
-
-### Bugs fixed
-- `@Lob byte[]` on User.avatar caused Hibernate 7 to use `oid` instead of `bytea` → fixed with `@JdbcTypeCode(SqlTypes.VARBINARY)` (commit 087477d)
-- `HEAD` not in CORS allowed methods → avatar HEAD check silently failed after page reload → added HEAD to CORS config + permitted GET/HEAD /api/users/*/avatar without auth
-
-### CURRENT STATE (paused)
-- ECS: 0 tasks running
-- RDS: stopped (data intact)
-- ALB: DELETED (must recreate on resume)
-
-### RESUME AWS — Checklist (run when resuming, ~20 min total)
-1. Start RDS: `aws rds start-db-instance --db-instance-identifier criticast-db --region ap-south-1`
-2. Wait ~5 min for RDS to become available
-3. Recreate ALB + target group + listeners (see below)
-4. Scale ECS to 1: `aws ecs update-service --cluster criticast-cluster --service criticast-backend --desired-count 1 --region ap-south-1`
-5. Update Squarespace `api` CNAME → new ALB DNS name
-6. Vercel → confirm `NEXT_PUBLIC_API_URL` is `https://api.criticast.com`
-
-### RECREATE ALB (step 3 above)
-```bash
-# 1. Create ALB
-aws elbv2 create-load-balancer --name criticast-alb --subnets subnet-xxxxxx subnet-yyyyyy --security-groups sg-0e2142f73d003a618 --region ap-south-1
-
-# 2. Create target group
-aws elbv2 create-target-group --name criticast-tg --protocol HTTP --port 8080 --vpc-id vpc-xxxxxx --health-check-path /actuator/health --target-type ip --region ap-south-1
-
-# 3. Register ECS service with target group (done automatically when ECS service is updated)
-
-# 4. Create HTTP listener (port 80 → forward to TG)
-aws elbv2 create-listener --load-balancer-arn <ALB_ARN> --protocol HTTP --port 80 --default-actions Type=forward,TargetGroupArn=<TG_ARN> --region ap-south-1
-
-# 5. Create HTTPS listener (port 443 → forward to TG, use existing ACM cert)
-aws elbv2 create-listener --load-balancer-arn <ALB_ARN> --protocol HTTPS --port 443 --certificates CertificateArn=<ACM_CERT_ARN> --default-actions Type=forward,TargetGroupArn=<TG_ARN> --region ap-south-1
-```
-Note: ACM cert ARN and subnet/VPC IDs are in the AWS console. Just say "resume AWS" and we'll do it together step by step.
+### Deploy Steps (when updating backend)
+1. Local: `./mvnw clean package -DskipTests -q`
+2. Local: `scp -i ~/.ssh/criticast-key.pem target/criticast-backend-0.0.1-SNAPSHOT.jar ec2-user@13.205.250.246:~/app.jar`
+3. EC2: `sudo systemctl restart criticast`
 
 ### Pending
-- ⬜ Set ANTHROPIC_API_KEY in ECS task definition — AI features (insights, collaboration validation, writing assistant, recommendations) silently broken without it
-- ⬜ Facebook OAuth credentials → add FACEBOOK_CLIENT_ID + FACEBOOK_CLIENT_SECRET to task-definition.json
-- ⬜ X (Twitter) OAuth credentials → add TWITTER_CLIENT_ID + TWITTER_CLIENT_SECRET to task-definition.json
-- ⬜ Custom email inbox hello@criticast.com (ImprovMX → Gmail forward)
+- ⬜ Set real ANTHROPIC_API_KEY in ~/.env on EC2 — AI features currently use placeholder
+- ⬜ Facebook OAuth credentials → add to ~/.env on EC2
+- ⬜ X (Twitter) OAuth credentials → add to ~/.env on EC2
+
+### Old AWS Account (471112903118) — PAUSED
+- ECS: 0 tasks, RDS: stopped (data intact), ALB: deleted
+- Old data (users/ideas/reviews) is in old RDS — new DB started fresh
 
 ---
 
@@ -349,10 +299,10 @@ Note: ACM cert ARN and subnet/VPC IDs are in the AWS console. Just say "resume A
 
 | Provider | Status | Notes |
 |---|---|---|
-| Google | ✅ Active | GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET in ECS task definition |
-| GitHub | ✅ Active | GITHUB_CLIENT_ID + GITHUB_CLIENT_SECRET in ECS task definition |
-| Facebook | ⚠️ Built, needs credentials | FACEBOOK_CLIENT_ID + FACEBOOK_CLIENT_SECRET → add to task-definition.json + redeploy ECS. Redirect URI: https://api.criticast.com/login/oauth2/code/facebook |
-| X (Twitter) | ⚠️ Built, needs credentials | TWITTER_CLIENT_ID + TWITTER_CLIENT_SECRET → add to task-definition.json + redeploy ECS. Note: Twitter does not return email; synthetic placeholder used. Redirect URI: https://api.criticast.com/login/oauth2/code/twitter |
+| Google | ✅ Active | Credentials in ~/.env on EC2. Authorized JS origin: https://www.criticast.com. Redirect URI: https://api.criticast.com/login/oauth2/code/google |
+| GitHub | ✅ Active | Credentials in ~/.env on EC2 |
+| Facebook | ⚠️ Built, needs credentials | Create app at developers.facebook.com → add to ~/.env on EC2 as FACEBOOK_CLIENT_ID + FACEBOOK_CLIENT_SECRET. Redirect URI: https://api.criticast.com/login/oauth2/code/facebook |
+| X (Twitter) | ⚠️ Built, needs credentials | Create app at developer.twitter.com → add to ~/.env on EC2 as TWITTER_CLIENT_ID + TWITTER_CLIENT_SECRET. Note: Twitter does not return email — synthetic placeholder used. Redirect URI: https://api.criticast.com/login/oauth2/code/twitter |
 
 ---
 
@@ -440,6 +390,170 @@ Criticast is being evolved into a full AI-powered idea validation platform. All 
 | **Market Fit Analysis** | AI analyses all ideas in a category and surfaces gaps and opportunities. Visible to all users. |
 | **Trend Detection** | Identify which genres, themes, and categories are gaining traction. Helps creators time their pitches. |
 | **Pitch-to-Script** | For content ideas — AI expands a shortlisted idea into a full treatment or episode outline |
+
+---
+
+## PLAN OF ACTION — BUSINESS, REVENUE & MOBILE
+
+> Last updated: April 2026. Revisit every 3 months.
+
+---
+
+### HOW CLOSE ARE WE TO A MOBILE APP?
+
+**Short answer: The backend is already mobile-ready. Mobile = rebuild the frontend only.**
+
+The REST API is fully structured for mobile consumption — JWT auth, refresh tokens, all endpoints are stateless and standard. Building a React Native app means porting the UI layer, not the logic.
+
+| What's done (backend — 100% reusable) | What needs rebuilding for mobile |
+|---|---|
+| All 40+ REST endpoints | All screens (React Native instead of Next.js) |
+| JWT + OAuth (Google/GitHub/Facebook/X) | OAuth deep-link flow (Expo AuthSession) |
+| Push-ready notification infrastructure | Push notifications (Expo Notifications / FCM) |
+| Messaging, follows, shortlists, AI features | Replace 3-second polling with WebSocket/SSE |
+| File upload (avatar) | Image picker (react-native-image-picker) |
+
+**Estimated build time:** 4–6 weeks moving fast (all screens already designed in web version).
+
+**Recommended stack:** Expo (React Native) — shares TypeScript types from frontend, can reuse `lib/api.ts` almost as-is.
+
+**When to build:** After validating product-market fit on web (~500 active users). Don't build mobile too early — web is faster to iterate.
+
+---
+
+### REVENUE MODEL
+
+#### Guiding principle
+Criticast is a **marketplace with two sides** — Creators (supply) and Scouts/critics (demand). The money is on the Scout side. Scouts are professionals (producers, investors, studio execs) who have budget. Creators are often early in career and price-sensitive. Keep creators free or cheap forever.
+
+---
+
+#### Recommended Model: Freemium + Scout Subscription
+
+**Free tier (Creators and Critics — always free)**
+- Submit and publish ideas (unlimited)
+- Receive and read reviews
+- AI writing assistant (polish pitch)
+- Basic AI insight (once per idea, limited regeneration)
+- Messaging (initiated by Scout)
+- Collaboration interest
+- Follow creators
+
+**Scout Pro — paid tier ($29–49/month)**
+- Unlimited shortlisting + private collections
+- Full AI insights on any idea (generate on demand, not just their own ideas)
+- AI Pitch Completeness Check before contacting a creator
+- Export shortlist to PDF/CSV
+- Priority Scout badge on profile (builds trust with creators)
+- Advanced search filters (strength score range, category + genre combo)
+- Scout analytics: which ideas they've shortlisted over time, creator response rates
+
+**Creator Pro — optional paid tier ($9–15/month) — build later**
+- AI Pitch Builder (bullet points → full structured pitch)
+- AI Critic (3-perspective review before publishing — harsh critic, investor, producer)
+- Unlimited AI insight regeneration
+- Idea Momentum graph (strength score over time)
+- Featured placement in browse/discover
+
+**Enterprise / Studio Plan — custom pricing ($200–500/month)**
+- Seat licenses for a team of Scouts
+- Private label or white-label option (later)
+- Bulk idea export and pipeline management
+- Dedicated support
+
+---
+
+#### Alternative/Supplementary Revenue Streams (build later)
+
+| Stream | How |
+|---|---|
+| Transaction fee | If a Creator and Scout close a deal through the platform, take a 3–5% facilitation fee. Hard to enforce but high value. |
+| Sponsored idea placement | Studios/brands sponsor a "pitch call" — creators submit ideas for a specific brief. Platform charges the studio. |
+| AI credits model | Instead of subscription, sell AI credit packs (e.g., 10 AI insights for $5). Lower friction for occasional users. |
+| API access | Let production companies integrate Criticast's idea feed via API. Enterprise pricing. |
+
+---
+
+### LAUNCH STRATEGY — STEP BY STEP
+
+#### Phase 1: Pre-launch (now → Month 1)
+- [ ] Get `ANTHROPIC_API_KEY` into EC2 — AI features must work in prod before launch
+- [ ] Fix recommendations — surface `GET /api/ideas/recommendations` on frontend ("Recommended for you" on feed)
+- [ ] Polish the landing page — add a clear value prop for each role (Creator, Critic, Scout)
+- [ ] Set up analytics (Posthog or Plausible — privacy-first, free tier) to track signups, idea publishes, reviews
+- [ ] Soft-launch with 20–30 hand-picked users: 10 creators, 10 critics, 5 scouts — seed content so the platform doesn't look empty at public launch
+- [ ] Add 5–10 demo ideas with real reviews so new visitors see a live community
+
+#### Phase 2: Public launch (Month 1–2)
+- [ ] Product Hunt launch (Tuesday/Wednesday, 12:01am PST). Prepare 3-minute demo video.
+- [ ] Post in relevant communities: r/Screenwriting, r/Filmmaking, r/startups, r/Entrepreneur, IndieHackers, Hacker News (Show HN)
+- [ ] LinkedIn outreach to: film school students, indie filmmakers, startup founders, content creators
+- [ ] Twitter/X thread: "I built a platform where you can pitch your creative idea and get real feedback from producers and critics" — link to a published idea as the hook
+- [ ] Direct outreach to 10 indie film production companies and startup accelerators — offer free Scout Pro for 3 months in exchange for feedback
+
+#### Phase 3: Growth (Month 2–6)
+- [ ] SEO: idea pages are public — ensure og:title, og:description, og:image are set properly (big traffic driver)
+- [ ] Creator content: write blog posts / LinkedIn articles on "how to pitch your idea in 2025", "what producers look for" — drives organic search
+- [ ] Email drip: when a Creator publishes an idea, send "Here's how to get your first review" — drives activation
+- [ ] Referral loop: when a Scout shortlists an idea, creator gets an email with "Your idea was shortlisted — invite a friend to see what producers see"
+- [ ] Weekly newsletter: "Top 5 ideas this week on Criticast" — curated by AI (use existing feed_score + recommendations engine)
+
+#### Phase 4: Monetization (Month 3–6, after ~200 active users)
+- [ ] Introduce Scout Pro subscription via Stripe
+- [ ] Gate: regenerating AI insights behind Scout Pro (first generation stays free)
+- [ ] A/B test pricing: $29/month vs $49/month
+- [ ] Add upgrade prompts at key friction points (Scout tries to regenerate insights → paywall)
+
+---
+
+### HOW LONG SHOULD IT BE FREE?
+
+**3–6 months fully free after public launch.**
+
+Reasoning:
+- You need content density first. If Scouts arrive and find 10 ideas, they leave. You need 100+ quality ideas before charging Scouts.
+- Free builds word of mouth. Creators tell other creators. Critics tell friends.
+- Use free period to learn: which features do Scouts use most? That tells you what to put behind the paywall.
+- After 3 months, if you have 50+ Scouts using the platform regularly, introduce pricing with a grandfather offer ("You've been here from the start — 40% off forever if you subscribe this week").
+
+**Never charge Critics.** Reviews are the product. Charging critics kills the supply of feedback which kills the platform.
+
+---
+
+### HOW TO OPTIMIZE FOR GROWTH
+
+#### Activation (getting users to the "aha moment")
+- Creator aha moment: first review on their idea
+- Critic aha moment: seeing a well-written idea worth reviewing
+- Scout aha moment: discovering an idea with strong AI insights + multiple good reviews
+- **Optimize:** shorten the path to each aha moment. After register, don't send creators to a blank dashboard — prompt them to publish their first idea in onboarding.
+
+#### Retention
+- Email notifications are the biggest retention driver — make sure shortlist, review, follow notifications all land in inbox (not spam)
+- Weekly digest email: "Your idea got X views this week" keeps creators coming back even when quiet
+- Streak or milestone nudges: "You've reviewed 5 ideas — you're in the top 10% of critics"
+
+#### Virality
+- Every published idea page is public and shareable — this is your organic growth engine
+- Idea pages should have proper Open Graph meta tags so links look great on Twitter/LinkedIn
+- Add a "Share this idea" button on idea pages (Twitter, LinkedIn, copy link)
+- Creator shares their own idea → critics find it → loop begins
+
+#### The key metric to watch
+**Weekly Active Scouts** — not total signups. If Scouts keep coming back, the platform has value. Everything else (creator signups, review volume) follows from Scout engagement.
+
+---
+
+### NORTH STAR METRICS BY PHASE
+
+| Phase | Focus metric | Target |
+|---|---|---|
+| Pre-launch | Ideas with ≥3 reviews | 20 ideas |
+| Month 1 | Weekly active users | 100 WAU |
+| Month 2 | Ideas published | 200 total |
+| Month 3 | Scout retention (visit 2+ weeks in a row) | 30 Scouts |
+| Month 6 | Paying Scout Pro subscribers | 20 paying |
+| Month 12 | MRR | $1,000/month |
 
 ---
 

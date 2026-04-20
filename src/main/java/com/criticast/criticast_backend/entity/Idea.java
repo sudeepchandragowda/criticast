@@ -73,6 +73,12 @@ public class Idea {
     @Column(name = "last_reviewed_at")
     private LocalDateTime lastReviewedAt;
 
+    @Column(name = "visual_pitch_json", columnDefinition = "TEXT")
+    private String visualPitchJson;
+
+    @Column(name = "visual_pitch_generated_at")
+    private LocalDateTime visualPitchGeneratedAt;
+
     // ✅ Automatically set timestamps
     @PrePersist
     protected void onCreate() {
