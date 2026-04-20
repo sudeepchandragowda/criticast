@@ -6,40 +6,28 @@ import com.criticast.criticast_backend.entity.enums.IdeaCategory;
 import com.criticast.criticast_backend.exception.BadRequestException;
 import com.criticast.criticast_backend.exception.NotFoundException;
 import com.criticast.criticast_backend.repository.IdeaRepository;
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.client.RestClient;
 
 import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Map;
 
 @Service
 public class VisualPitchService {
 
     private final IdeaRepository ideaRepository;
+    private final AiClient aiClient;
     private final ObjectMapper objectMapper;
-    private final RestClient restClient;
 
-    @Value("${anthropic.api.key:}")
-    private String apiKey;
-
-    @Value("${anthropic.model:claude-sonnet-4-6}")
-    private String model;
-
-    public VisualPitchService(IdeaRepository ideaRepository) {
+    public VisualPitchService(IdeaRepository ideaRepository, AiClient aiClient) {
         this.ideaRepository = ideaRepository;
+        this.aiClient = aiClient;
         this.objectMapper = new ObjectMapper();
-        this.restClient = RestClient.create();
     }
 
     @Transactional
     public VisualPitchResponseDto generate(Long ideaId) {
-        if (apiKey == null || apiKey.isBlank()) {
+        if (!aiClient.isConfigured()) {
             throw new BadRequestException("AI service is not configured.");
         }
 
@@ -51,7 +39,7 @@ public class VisualPitchService {
         }
 
         String prompt = buildPrompt(idea);
-        String rawResponse = callClaude(prompt);
+        String rawResponse = aiClient.call(prompt, 1024);
         String cleanJson = extractJson(rawResponse);
 
         // Validate it parses correctly before saving
@@ -190,30 +178,6 @@ public class VisualPitchService {
                 }
                 Rules: keywords must be an array of exactly 3 strings. All other fields are strings. Do not include any explanation outside the JSON.
                 """.formatted(title, description);
-    }
-
-    private String callClaude(String userPrompt) {
-        Map<String, Object> body = Map.of(
-                "model", model,
-                "max_tokens", 1024,
-                "messages", List.of(Map.of("role", "user", "content", userPrompt))
-        );
-
-        try {
-            String responseBody = restClient.post()
-                    .uri("https://api.anthropic.com/v1/messages")
-                    .header("x-api-key", apiKey)
-                    .header("anthropic-version", "2023-06-01")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(body)
-                    .retrieve()
-                    .body(String.class);
-
-            JsonNode root = objectMapper.readTree(responseBody);
-            return root.get("content").get(0).get("text").asText();
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to get response from AI service: " + e.getMessage(), e);
-        }
     }
 
     private String extractJson(String raw) {

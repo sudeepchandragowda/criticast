@@ -13,16 +13,16 @@ import com.criticast.criticast_backend.repository.ReviewRepository;
 import com.criticast.criticast_backend.repository.UserRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.client.RestClient;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Service
 public class AiRecommendationService {
@@ -34,23 +34,18 @@ public class AiRecommendationService {
     private final IdeaRepository   ideaRepository;
     private final ReviewRepository reviewRepository;
     private final UserRepository   userRepository;
+    private final AiClient         aiClient;
     private final ObjectMapper     objectMapper;
-    private final RestClient       restClient;
-
-    @Value("${anthropic.api.key:}")
-    private String apiKey;
-
-    @Value("${anthropic.model:claude-sonnet-4-6}")
-    private String model;
 
     public AiRecommendationService(IdeaRepository ideaRepository,
                                    ReviewRepository reviewRepository,
-                                   UserRepository userRepository) {
+                                   UserRepository userRepository,
+                                   AiClient aiClient) {
         this.ideaRepository   = ideaRepository;
         this.reviewRepository = reviewRepository;
         this.userRepository   = userRepository;
+        this.aiClient         = aiClient;
         this.objectMapper     = new ObjectMapper();
-        this.restClient       = RestClient.create();
     }
 
     @Transactional(readOnly = true)
@@ -72,7 +67,7 @@ public class AiRecommendationService {
         }
 
         // No API key — return DB-ordered results with a generic reason
-        if (apiKey == null || apiKey.isBlank()) {
+        if (!aiClient.isConfigured()) {
             return fallback(candidates);
         }
 
@@ -82,7 +77,7 @@ public class AiRecommendationService {
 
         try {
             String prompt  = buildPrompt(candidates, recentReviews);
-            String rawJson = callClaude(prompt);
+            String rawJson = aiClient.call(prompt, 1024);
             return parseRanking(rawJson, candidates);
         } catch (Exception e) {
             // Claude unavailable or parse error — degrade gracefully
@@ -137,30 +132,6 @@ public class AiRecommendationService {
                 """);
 
         return sb.toString();
-    }
-
-    private String callClaude(String userPrompt) {
-        Map<String, Object> body = Map.of(
-                "model", model,
-                "max_tokens", 1024,
-                "messages", List.of(Map.of("role", "user", "content", userPrompt))
-        );
-
-        try {
-            String responseBody = restClient.post()
-                    .uri("https://api.anthropic.com/v1/messages")
-                    .header("x-api-key", apiKey)
-                    .header("anthropic-version", "2023-06-01")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(body)
-                    .retrieve()
-                    .body(String.class);
-
-            JsonNode root = objectMapper.readTree(responseBody);
-            return root.get("content").get(0).get("text").asText();
-        } catch (Exception e) {
-            throw new RuntimeException("Claude call failed: " + e.getMessage(), e);
-        }
     }
 
     private List<RecommendationDto> parseRanking(String rawJson, List<Idea> candidates) throws Exception {

@@ -11,16 +11,12 @@ import com.criticast.criticast_backend.repository.IdeaRepository;
 import com.criticast.criticast_backend.repository.ReviewRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.client.RestClient;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -29,29 +25,24 @@ public class AiInsightService {
     private final IdeaRepository ideaRepository;
     private final ReviewRepository reviewRepository;
     private final AiInsightRepository aiInsightRepository;
+    private final AiClient aiClient;
     private final ObjectMapper objectMapper;
-    private final RestClient restClient;
-
-    @Value("${anthropic.api.key:}")
-    private String apiKey;
-
-    @Value("${anthropic.model:claude-sonnet-4-6}")
-    private String model;
 
     public AiInsightService(IdeaRepository ideaRepository,
                             ReviewRepository reviewRepository,
-                            AiInsightRepository aiInsightRepository) {
+                            AiInsightRepository aiInsightRepository,
+                            AiClient aiClient) {
         this.ideaRepository = ideaRepository;
         this.reviewRepository = reviewRepository;
         this.aiInsightRepository = aiInsightRepository;
+        this.aiClient = aiClient;
         this.objectMapper = new ObjectMapper();
-        this.restClient = RestClient.create();
     }
 
     @Transactional
     public AiInsightResponseDto generateInsights(Long ideaId) {
-        if (apiKey == null || apiKey.isBlank()) {
-            throw new BadRequestException("AI service is not configured. Set ANTHROPIC_API_KEY environment variable.");
+        if (!aiClient.isConfigured()) {
+            throw new BadRequestException("AI service is not configured. Set GEMINI_API_KEY environment variable.");
         }
 
         Idea idea = ideaRepository.findWithCreatorById(ideaId)
@@ -63,7 +54,7 @@ public class AiInsightService {
         }
 
         String prompt = buildPrompt(idea, reviews);
-        String rawResponse = callClaude(prompt);
+        String rawResponse = aiClient.call(prompt, 1024);
         AiInsight insight = parseAndSave(idea, reviews.size(), rawResponse);
 
         return toDto(insight, idea.getTotalReviews());
@@ -119,30 +110,6 @@ public class AiInsightService {
                 """);
 
         return sb.toString();
-    }
-
-    private String callClaude(String userPrompt) {
-        Map<String, Object> body = Map.of(
-                "model", model,
-                "max_tokens", 1024,
-                "messages", List.of(Map.of("role", "user", "content", userPrompt))
-        );
-
-        try {
-            String responseBody = restClient.post()
-                    .uri("https://api.anthropic.com/v1/messages")
-                    .header("x-api-key", apiKey)
-                    .header("anthropic-version", "2023-06-01")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(body)
-                    .retrieve()
-                    .body(String.class);
-
-            JsonNode root = objectMapper.readTree(responseBody);
-            return root.get("content").get(0).get("text").asText();
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to get response from AI service: " + e.getMessage(), e);
-        }
     }
 
     @Transactional

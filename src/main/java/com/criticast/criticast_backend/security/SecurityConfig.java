@@ -70,7 +70,7 @@ public class SecurityConfig {
                         .successHandler(oAuthSuccessHandler)
                 )
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
-                .addFilterAfter(emailVerificationFilter, JwtAuthFilter.class)
+                .addFilterAfter(emailVerificationFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();
     }
 

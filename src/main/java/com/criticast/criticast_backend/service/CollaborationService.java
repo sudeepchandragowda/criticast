@@ -10,14 +10,10 @@ import com.criticast.criticast_backend.repository.CollaborationRepository;
 import com.criticast.criticast_backend.repository.IdeaRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.client.RestClient;
 
 import java.util.List;
-import java.util.Map;
 
 @Service
 public class CollaborationService {
@@ -25,22 +21,17 @@ public class CollaborationService {
     private final CollaborationRepository collaborationRepository;
     private final IdeaRepository ideaRepository;
     private final UserService userService;
-    private final RestClient restClient;
+    private final AiClient aiClient;
     private final ObjectMapper objectMapper;
-
-    @Value("${anthropic.api.key:}")
-    private String apiKey;
-
-    @Value("${anthropic.model:claude-sonnet-4-6}")
-    private String model;
 
     public CollaborationService(CollaborationRepository collaborationRepository,
                                 IdeaRepository ideaRepository,
-                                UserService userService) {
+                                UserService userService,
+                                AiClient aiClient) {
         this.collaborationRepository = collaborationRepository;
         this.ideaRepository = ideaRepository;
         this.userService = userService;
-        this.restClient = RestClient.create();
+        this.aiClient = aiClient;
         this.objectMapper = new ObjectMapper();
     }
 
@@ -48,11 +39,11 @@ public class CollaborationService {
 
     public String validateAndNormalizeSkills(String rawSkills) {
         if (rawSkills == null || rawSkills.isBlank()) return null;
-        if (apiKey == null || apiKey.isBlank()) {
-            throw new BadRequestException("AI service is not configured. Set ANTHROPIC_API_KEY.");
+        if (!aiClient.isConfigured()) {
+            throw new BadRequestException("AI service is not configured. Set GEMINI_API_KEY.");
         }
 
-        String prompt = """
+        String prompt ="""
                 You are validating skills that a user wants to add to their professional profile on a creative collaboration platform.
 
                 The platform supports four domains: Content (film/TV/web series), Business, Product, and Creative.
@@ -72,9 +63,9 @@ public class CollaborationService {
                 If all skills are invalid, validSkills should be an empty array.
                 """.formatted(rawSkills);
 
-        String response = callClaude(prompt);
+        String response = aiClient.call(prompt, 512);
         try {
-            JsonNode node = objectMapper.readTree(response);
+            JsonNode node = objectMapper.readTree(stripFences(response));
             JsonNode valid = node.get("validSkills");
             if (valid == null || valid.isEmpty()) {
                 throw new BadRequestException("None of the provided skills are recognized industry skills. Please use standard professional skill names.");
@@ -93,8 +84,8 @@ public class CollaborationService {
     }
 
     public String validateRole(String role, String ideaCategory, String userSkills) {
-        if (apiKey == null || apiKey.isBlank()) {
-            throw new BadRequestException("AI service is not configured. Set ANTHROPIC_API_KEY.");
+        if (!aiClient.isConfigured()) {
+            throw new BadRequestException("AI service is not configured. Set GEMINI_API_KEY.");
         }
 
         String prompt = """
@@ -117,9 +108,9 @@ public class CollaborationService {
                 }
                 """.formatted(ideaCategory, role, userSkills != null ? userSkills : "none", role, ideaCategory);
 
-        String response = callClaude(prompt);
+        String response = aiClient.call(prompt, 512);
         try {
-            JsonNode node = objectMapper.readTree(response);
+            JsonNode node = objectMapper.readTree(stripFences(response));
             boolean allowed = node.get("allowed").asBoolean();
             if (!allowed) {
                 String reason = node.get("reason").asText();
@@ -209,27 +200,11 @@ public class CollaborationService {
         );
     }
 
-    private String callClaude(String prompt) {
-        Map<String, Object> body = Map.of(
-                "model", model,
-                "max_tokens", 512,
-                "messages", List.of(Map.of("role", "user", "content", prompt))
-        );
-        try {
-            Map<?, ?> response = restClient.post()
-                    .uri("https://api.anthropic.com/v1/messages")
-                    .header("x-api-key", apiKey)
-                    .header("anthropic-version", "2023-06-01")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(body)
-                    .retrieve()
-                    .body(Map.class);
-
-            @SuppressWarnings("unchecked")
-            List<Map<String, Object>> content = (List<Map<String, Object>>) response.get("content");
-            return (String) content.get(0).get("text");
-        } catch (Exception e) {
-            throw new BadRequestException("AI validation service unavailable. Please try again.");
+    private String stripFences(String raw) {
+        String s = raw.trim();
+        if (s.startsWith("```")) {
+            s = s.replaceAll("^```[a-z]*\\n?", "").replaceAll("```$", "").trim();
         }
+        return s;
     }
 }
