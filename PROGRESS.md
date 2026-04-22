@@ -297,7 +297,7 @@
 
 ## FRONTEND — All API Functions (`lib/api.ts`)
 
-`getTopIdeas` · `getIdeaById` · `getIdeasByGenre` · `login` · `register` · `getMe` · `getMyIdeas` · `createIdea` · `updateIdea` · `publishIdea` · `addShortlist` · `removeShortlist` · `checkShortlist` · `getMyShortlists` · `getIdeaShortlisters` · `deleteIdea` · `browseIdeas` · `getFollowingFeed` · `getNotifications` · `getUnreadCount` · `markAllNotificationsRead` · `avatarUrl` · `uploadAvatar` · `deleteAvatar` · `getUserProfile` · `updateProfile` · `followUser` · `unfollowUser` · `checkFollowStatus` · `getUserFollowers` · `getUserFollowing` · `startOrGetConversation` · `getConversations` · `getMessageThread` · `sendMessage` · `getMessageUnreadCount` · `adminGetAllUsers` · `adminSetRole` · `adminDeleteUser` · `assistWriting` · `generateVisualPitch` · `getVisualPitch` · `getRecommendations`
+`getTopIdeas` · `getIdeaById` · `getIdeasByGenre` · `login` · `register` · `getMe` · `getMyIdeas` · `createIdea` · `updateIdea` · `publishIdea` · `addShortlist` · `removeShortlist` · `checkShortlist` · `getMyShortlists` · `getIdeaShortlisters` · `deleteIdea` · `browseIdeas` · `getFollowingFeed` · `getNotifications` · `getUnreadCount` · `markAllNotificationsRead` · `avatarUrl` · `uploadAvatar` · `deleteAvatar` · `getUserProfile` · `updateProfile` · `followUser` · `unfollowUser` · `checkFollowStatus` · `getUserFollowers` · `getUserFollowing` · `startOrGetConversation` · `getConversations` · `getMessageThread` · `sendMessage` · `getMessageUnreadCount` · `adminGetAllUsers` · `adminSetRole` · `adminDeleteUser` · `assistWriting` · `generateVisualPitch` · `getVisualPitch` · `getRecommendations` · `getMyScoutRequest` · `adminGetScoutRequests` · `adminApproveScoutRequest` · `adminRejectScoutRequest`
 
 ---
 
@@ -372,6 +372,7 @@
 | Activate X (Twitter) OAuth | Todo (infra) | Code is built. Create app at developer.twitter.com → enable OAuth 2.0 → set callback URL: https://api.criticast.com/login/oauth2/code/twitter → add TWITTER_CLIENT_ID + TWITTER_CLIENT_SECRET to task-definition.json + redeploy ECS. Note: Twitter does not return email — synthetic placeholder used. |
 | ~~Visual Pitch Builder~~ | ✅ Done | AI generates a category-specific animated slide deck from idea content. POST /api/ideas/{id}/visual-pitch (generates + caches), GET /api/ideas/{id}/visual-pitch (serve). Frontend: Read/✦ Visual Pitch tabs on idea page. V22 migration: visual_pitch_json + visual_pitch_generated_at on ideas. Uses Groq. |
 | ~~Recommendations on feed~~ | ✅ Done | New "✦ Recommended" tab on /feed. Calls GET /api/ideas/recommendations (lazy-loaded, cached per session). Shows AI reason below each card in indigo italic. Empty state prompts user to review ideas first. |
+| ~~Scout request — DB + admin panel~~ | ✅ Done | ScoutRequest entity + V23 migration. Requests saved to DB on submit (duplicate guard: one PENDING per user). GET /api/users/me/scout-request returns current status. Admin: GET /api/users/admin/scout-requests (filter by ALL/PENDING/APPROVED/REJECTED), POST approve/reject (approve also sets role to SCOUT). Frontend: "Scout Requests" tab in admin panel with amber badge for pending count + approve/reject buttons. Settings shows "Request pending review" badge instead of form if already submitted. |
 
 ---
 
@@ -570,6 +571,7 @@ Reasoning:
 
 ### Frontend (criticast-frontend)
 ```
+b94709b feat: Scout Requests tab in admin panel + pending state in Settings
 08eefbe feat: add AI Recommended tab to feed — personalized picks with reason
 360857b feat: visual pitch view — Read/Pitch tab on idea page with animated slide deck
 bc151ec feat: increase truncation gate height from max-h-44 to max-h-72
@@ -619,6 +621,7 @@ c343a31 feat: show truncation gate on idea page for unauthenticated visitors
 
 ### Backend (criticast-backend)
 ```
+7826452 feat: Scout request system — save to DB, admin approve/reject panel
 13466cb feat: switch AI provider to Groq (free tier, llama-3.3-70b-versatile)
 5fcd866 feat: switch AI provider from Anthropic to Google Gemini (free tier)
 5083448 feat: visual pitch builder — AI generates category-specific slide deck from idea
