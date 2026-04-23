@@ -393,6 +393,8 @@ Criticast is being evolved into a full AI-powered idea validation platform. All 
 ### Planned AI Features (priority order)
 | Feature | Description |
 |---|---|
+| **Selection-based AI Polish** | Replace full-document "Polish with AI" with selection-based: user selects a phrase/sentence in Tiptap, floating toolbar appears with "✦ Polish" button, rewrites only the selection. Cheaper (fewer tokens) and more precise. |
+| **AI Insights quality gate** | Only show Generate Insights button when idea has ≥5 reviews AND ≥50 views. Show locked state with progress indicator: "Need 5 reviews and 50 views to unlock AI Insights". |
 | **AI Critic** | Before going public, get an AI review simulating a harsh critic, a producer, and an investor — three perspectives on one idea |
 | **AI Pitch Builder** | User provides bullet points → AI constructs a full structured pitch. Upgrade of the existing writing assistant. |
 | **Idea Momentum Tracking** | Track strength score over time as reviews come in. Show a graph on the idea page. Creators see if momentum is growing or stalling. |
