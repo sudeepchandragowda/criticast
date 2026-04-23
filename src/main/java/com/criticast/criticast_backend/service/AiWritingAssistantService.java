@@ -22,7 +22,7 @@ public class AiWritingAssistantService {
         String prompt = req.isSelectionOnly()
                 ? buildSelectionPrompt(req.getContent())
                 : buildPrompt(req.getTitle(), req.getGenre(), req.getContent());
-        int maxTokens = req.isSelectionOnly() ? 512 : 2048;
+        int maxTokens = req.isSelectionOnly() ? 1500 : 2048;
         String improved = aiClient.call(prompt, maxTokens);
 
         // Strip markdown code fences if the model wraps the response
