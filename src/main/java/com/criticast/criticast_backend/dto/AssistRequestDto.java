@@ -14,4 +14,6 @@ public class AssistRequestDto {
 
     @NotBlank
     private String content;
+
+    private boolean selectionOnly = false;
 }

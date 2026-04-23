@@ -19,8 +19,11 @@ public class AiWritingAssistantService {
             throw new BadRequestException("AI service is not configured.");
         }
 
-        String prompt = buildPrompt(req.getTitle(), req.getGenre(), req.getContent());
-        String improved = aiClient.call(prompt, 2048);
+        String prompt = req.isSelectionOnly()
+                ? buildSelectionPrompt(req.getContent())
+                : buildPrompt(req.getTitle(), req.getGenre(), req.getContent());
+        int maxTokens = req.isSelectionOnly() ? 512 : 2048;
+        String improved = aiClient.call(prompt, maxTokens);
 
         // Strip markdown code fences if the model wraps the response
         if (improved.startsWith("```")) {
@@ -28,6 +31,22 @@ public class AiWritingAssistantService {
         }
 
         return new AssistResponseDto(improved);
+    }
+
+    private String buildSelectionPrompt(String selection) {
+        return """
+                You are a creative writing coach. Polish the following phrase or sentence to make it \
+                more vivid, compelling, and professional.
+
+                Text to polish:
+                %s
+
+                Rules:
+                - Return ONLY the improved text — nothing else
+                - Keep roughly the same length (do not expand significantly)
+                - Preserve the original meaning and tone
+                - No explanation, no quotes around the result
+                """.formatted(selection);
     }
 
     private String buildPrompt(String title, String genre, String content) {
