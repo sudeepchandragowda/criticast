@@ -132,6 +132,10 @@ public interface IdeaRepository extends JpaRepository<Idea, Long> {
     Page<Idea> findByStatusesAndGenreOrderByFeedScoreDesc(@Param("statuses") List<IdeaStatus> statuses, @Param("genre") IdeaGenre genre, Pageable pageable);
 
     @EntityGraph(attributePaths = "creator")
+    @Query("SELECT i FROM Idea i WHERE i.status IN :statuses AND i.category = :category AND i.genre = :genre ORDER BY i.feedScore DESC")
+    Page<Idea> findByStatusesAndCategoryAndGenreOrderByFeedScoreDesc(@Param("statuses") List<IdeaStatus> statuses, @Param("category") IdeaCategory category, @Param("genre") IdeaGenre genre, Pageable pageable);
+
+    @EntityGraph(attributePaths = "creator")
     @Query("SELECT i FROM Idea i WHERE i.status = :status AND i.creator.id IN :creatorIds ORDER BY i.feedScore DESC")
     Page<Idea> findByCreatorIdsAndStatusOrderByFeedScoreDesc(@Param("creatorIds") List<Long> creatorIds, @Param("status") IdeaStatus status, Pageable pageable);
 

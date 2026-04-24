@@ -174,7 +174,9 @@ public class IdeaService {
             return ideaRepository.searchByStatusesAndQuery(VISIBLE_STATUSES, search.trim(), pageable);
         }
         if (genre != null) {
-            return ideaRepository.findByStatusesAndGenreOrderByFeedScoreDesc(VISIBLE_STATUSES, genre, pageable);
+            // Genre filter only applies to CONTENT ideas
+            return ideaRepository.findByStatusesAndCategoryAndGenreOrderByFeedScoreDesc(
+                    VISIBLE_STATUSES, IdeaCategory.CONTENT, genre, pageable);
         }
         if (category != null) {
             return ideaRepository.findByStatusesAndCategoryOrderByFeedScoreDesc(VISIBLE_STATUSES, category, pageable);
