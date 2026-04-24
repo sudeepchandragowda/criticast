@@ -258,7 +258,7 @@
 | `/messages/[id]` | Conversation | Chat thread: bubbles (mine right, theirs left), auto-scroll, send form |
 | `/profile/[id]` | User Profile | Medium-style two-column layout. Left: large name heading + rich idea cards (excerpt, time ago, rating, views). Right sidebar: sticky — avatar, name, follower/following counts (clickable → modal), bio, social links, Follow/Edit button, following preview. Modal shows full follower/following list with profile links. |
 | `/settings` | Settings | Update name · bio · social links · skills (AI-validated) · self-service role change (CRITIC/CREATOR) · Scout access request (textarea + send button, emailed to admin) · profile picture upload/crop/remove (circular crop modal with zoom slider) |
-| `/admin` | Admin panel | ADMIN only: two tabs — Users (search, role change, delete) + Ideas (search by title, status badge, delete any idea including published) |
+| `/admin` | Admin panel | ADMIN only: four tabs — Users (search, role change, force-verify email, delete) + Ideas (search by title, status badge, Unpublish published ideas, delete) + Scout Requests (approve/reject with amber badge) + Reviews (enter Idea ID → list reviews → delete any) |
 | `/browse` | Discover | Search + 4 category tabs (Content/Business/Product/Creative, no All tab) + genre chips (Content only) + feed_score sorted results |
 | `/discover` | — | Redirects to /browse |
 | `/about` | Mission | Primary mission page — includes "Who is Criticast for?" section explaining Creator, Critic, Scout. Linked as "Mission" in navbar and "About" in footer. |
@@ -297,7 +297,7 @@
 
 ## FRONTEND — All API Functions (`lib/api.ts`)
 
-`getTopIdeas` · `getIdeaById` · `getIdeasByGenre` · `login` · `register` · `getMe` · `getMyIdeas` · `createIdea` · `updateIdea` · `publishIdea` · `addShortlist` · `removeShortlist` · `checkShortlist` · `getMyShortlists` · `getIdeaShortlisters` · `deleteIdea` · `browseIdeas` · `getFollowingFeed` · `getNotifications` · `getUnreadCount` · `markAllNotificationsRead` · `avatarUrl` · `uploadAvatar` · `deleteAvatar` · `getUserProfile` · `updateProfile` · `followUser` · `unfollowUser` · `checkFollowStatus` · `getUserFollowers` · `getUserFollowing` · `startOrGetConversation` · `getConversations` · `getMessageThread` · `sendMessage` · `getMessageUnreadCount` · `adminGetAllUsers` · `adminSetRole` · `adminDeleteUser` · `assistWriting` · `generateVisualPitch` · `getVisualPitch` · `getRecommendations` · `getMyScoutRequest` · `adminGetScoutRequests` · `adminApproveScoutRequest` · `adminRejectScoutRequest`
+`getTopIdeas` · `getIdeaById` · `getIdeasByGenre` · `login` · `register` · `getMe` · `getMyIdeas` · `createIdea` · `updateIdea` · `publishIdea` · `addShortlist` · `removeShortlist` · `checkShortlist` · `getMyShortlists` · `getIdeaShortlisters` · `deleteIdea` · `browseIdeas` · `getFollowingFeed` · `getNotifications` · `getUnreadCount` · `markAllNotificationsRead` · `avatarUrl` · `uploadAvatar` · `deleteAvatar` · `getUserProfile` · `updateProfile` · `followUser` · `unfollowUser` · `checkFollowStatus` · `getUserFollowers` · `getUserFollowing` · `startOrGetConversation` · `getConversations` · `getMessageThread` · `sendMessage` · `getMessageUnreadCount` · `adminGetAllUsers` · `adminSetRole` · `adminDeleteUser` · `assistWriting` · `assistWritingSelection` · `generateVisualPitch` · `getVisualPitch` · `getRecommendations` · `getMyScoutRequest` · `adminGetScoutRequests` · `adminApproveScoutRequest` · `adminRejectScoutRequest` · `getAiCritic` · `adminUnpublishIdea` · `adminForceVerify` · `adminGetReviewsByIdea` · `adminDeleteReview`
 
 ---
 
@@ -374,6 +374,13 @@
 | ~~Visual Pitch Builder~~ | ✅ Done | AI generates a category-specific animated slide deck from idea content. POST /api/ideas/{id}/visual-pitch (generates + caches), GET /api/ideas/{id}/visual-pitch (serve). Frontend: Read/✦ Visual Pitch tabs on idea page. V22 migration: visual_pitch_json + visual_pitch_generated_at on ideas. Uses Groq. |
 | ~~Recommendations on feed~~ | ✅ Done | New "✦ Recommended" tab on /feed. Calls GET /api/ideas/recommendations (lazy-loaded, cached per session). Shows AI reason below each card in indigo italic. Empty state prompts user to review ideas first. |
 | ~~Scout request — DB + admin panel~~ | ✅ Done | ScoutRequest entity + V23 migration. Requests saved to DB on submit (duplicate guard: one PENDING per user). GET /api/users/me/scout-request returns current status. Admin: GET /api/users/admin/scout-requests (filter by ALL/PENDING/APPROVED/REJECTED), POST approve/reject (approve also sets role to SCOUT). Frontend: "Scout Requests" tab in admin panel with amber badge for pending count + approve/reject buttons. Settings shows "Request pending review" badge instead of form if already submitted. |
+| ~~Medium-style Tiptap editor~~ | ✅ Done | BubbleMenu on text selection (Bold, Italic, H2, H3, Quote, ✦ Polish) + FloatingMenu on empty lines (Heading, Subheading, Bullet, Numbered, Quote, Divider). Word count at bottom. "✦ Polish all" in footer. Selection-based AI polish (200-word guard). Imported from `@tiptap/react/menus` (v3). Floating UI options not Tippy. |
+| ~~Selection-based AI polish~~ | ✅ Done | assistWritingSelection() in api.ts sends `selectionOnly: true` flag. Backend selects shorter 1500-token prompt with phrase-level instructions. 200-word guard alerts user to use "Polish all" for long selections. |
+| ~~AI prompts — Indian industry~~ | ✅ Done | Both AI writing prompts updated to target Indian film/OTT industry (Netflix India, Prime Video, Hotstar, ZEE5, SonyLIV). AI Critic and other prompts follow same convention. |
+| ~~Genre filter bug~~ | ✅ Done | Business/Product/Creative ideas were showing under genre filters. Fix: (1) frontend stops sending genre for non-CONTENT categories, (2) backend scopes genre query to CONTENT category only, (3) V24 migration resets genre=DRAMA on existing non-CONTENT ideas to OTHER. |
+| ~~AI Critic~~ | ✅ Done | Backend: AiCriticService (3 separate Groq calls — harsh critic, producer, investor, 600 tokens each), AiCriticResponseDto, POST /api/ideas/{id}/ai-critic (owner or admin only). Frontend: "AI Critic" section on idea page (creator only) with Get Critique / Re-critique button → 3 color-coded cards (red/harsh critic, amber/producer, green/investor). |
+| ~~Admin extras — unpublish, force verify, delete review~~ | ✅ Done | Backend: PATCH /api/ideas/{ideaId}/unpublish (ADMIN), POST /api/users/{id}/force-verify (ADMIN), GET /api/reviews/admin/idea/{ideaId} (ADMIN), DELETE /api/reviews/admin/{reviewId} (ADMIN). Frontend: Unpublish button on published ideas in Ideas tab, Force Verify button (amber pill) on unverified users, new Reviews tab (enter Idea ID → load reviews → delete). |
+| ~~Auto-save drafts~~ | ✅ Done | EditIdeaForm debounces changes and auto-saves every 30s. Shows "Auto-saving…" / "Saved" / "Auto-save failed" status in header. Manual Save Changes still available. Timer cleared on manual save. |
 
 ---
 
@@ -393,9 +400,9 @@ Criticast is being evolved into a full AI-powered idea validation platform. All 
 ### Planned AI Features (priority order)
 | Feature | Description |
 |---|---|
-| **Selection-based AI Polish** | Replace full-document "Polish with AI" with selection-based: user selects a phrase/sentence in Tiptap, floating toolbar appears with "✦ Polish" button, rewrites only the selection. Cheaper (fewer tokens) and more precise. |
+| ~~**Selection-based AI Polish**~~ | ✅ Done — BubbleMenu "✦ Polish" rewrites selected text only (1500 tokens, 200-word guard). |
 | **AI Insights quality gate** | Only show Generate Insights button when idea has ≥5 reviews AND ≥50 views. Show locked state with progress indicator: "Need 5 reviews and 50 views to unlock AI Insights". |
-| **AI Critic** | Before going public, get an AI review simulating a harsh critic, a producer, and an investor — three perspectives on one idea |
+| ~~**AI Critic**~~ | ✅ Done — 3 perspectives (harsh critic, producer, investor) on idea page for creator. |
 | **AI Pitch Builder** | User provides bullet points → AI constructs a full structured pitch. Upgrade of the existing writing assistant. |
 | **Idea Momentum Tracking** | Track strength score over time as reviews come in. Show a graph on the idea page. Creators see if momentum is growing or stalling. |
 | **AI Matchmaking** | Automatically match Creators with Collaborators based on what the idea needs vs what people's skills are |
