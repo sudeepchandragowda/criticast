@@ -89,7 +89,7 @@ public class ShortlistController {
                 idea.getAvgRating(),
                 idea.getScriptUrl(),
                 idea.getVideoUrl(), false,
-                idea.getViewCount(), 0, 0
+                idea.getViewCount(), 0, 0, idea.getWordCount()
         );
     }
 }

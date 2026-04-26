@@ -84,6 +84,7 @@ public class VisualPitchService {
             case BUSINESS -> buildBusinessPrompt(title, description);
             case PRODUCT -> buildProductPrompt(title, description);
             case CREATIVE -> buildCreativePrompt(title, description);
+            case STORY -> buildStoryPrompt(title, genre, description);
         };
     }
 
@@ -178,6 +179,29 @@ public class VisualPitchService {
                 }
                 Rules: keywords must be an array of exactly 3 strings. All other fields are strings. Do not include any explanation outside the JSON.
                 """.formatted(title, description);
+    }
+
+    private String buildStoryPrompt(String title, String genre, String description) {
+        return """
+                You are a literary pitch consultant. Turn this short story into a structured visual overview deck.
+
+                TITLE: %s
+                GENRE: %s
+                STORY: %s
+
+                Respond with ONLY a valid JSON object — no markdown, no extra text:
+                {
+                  "category": "STORY",
+                  "slides": [
+                    { "type": "title", "heading": "<the story title>", "tagline": "<a one-line hook or opening sentence that captures the story's essence>" },
+                    { "type": "premise", "title": "The Premise", "genre": "<genre>", "description": "<2–3 sentences: who is the protagonist, what do they want, what stands in their way>" },
+                    { "type": "themes", "title": "Themes & Tone", "themes": ["<theme 1>", "<theme 2>", "<theme 3>"], "tone": "<the emotional register — e.g. melancholic, darkly comic, tense>" },
+                    { "type": "craft", "title": "The Craft", "voice": "<describe the narrative voice and prose style>", "hook": "<the most compelling aspect — what makes a reader stay>" },
+                    { "type": "potential", "title": "Adaptation Potential", "description": "<why this story could translate to screen or anthology>", "cta": "<direct call to action for a scout or editor reading this>" }
+                  ]
+                }
+                Rules: themes must be an array of exactly 3 strings. All other fields are strings. Do not include any explanation outside the JSON.
+                """.formatted(title, genre, description);
     }
 
     private String extractJson(String raw) {

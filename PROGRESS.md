@@ -6,6 +6,49 @@
 
 ---
 
+## STRATEGIC DIRECTION — April 2026
+
+### New Pivot: Short Story Publishing + Mobile App
+
+CritiCast is expanding from an idea-pitching platform into a **short story publishing and creative feedback platform**, with a mobile-first future.
+
+#### Why short stories?
+- The current "CONTENT" category already attracts fiction writers pitching scripts and narratives — short stories are a natural extension.
+- Short stories lower the barrier to entry: writers can publish complete work, not just pitches, and get structured feedback immediately.
+- Creates a denser content library faster — a story is a finished artifact; a pitch is a proposal. Readers and critics engage more deeply with finished work.
+- Opens the creator side to a much larger audience: short fiction writers, aspiring novelists, flash fiction creators — not just filmmakers.
+- Moat: combining creative publishing + AI critique + professional Scout discovery is defensible. Wattpad has publishing; Criticast will have the feedback loop and industry discovery layer.
+
+#### Short Story Publishing — What It Means
+- New idea category: **STORY** (alongside CONTENT, BUSINESS, PRODUCT, CREATIVE).
+- Creators can write directly in the Tiptap editor (already rich text capable) and publish a complete short story.
+- Stories show in feed/browse with word count badge instead of video embed.
+- Scouts can shortlist stories for anthology projects, adaptation rights, OTT pitches.
+- AI Critic adapted for prose: gives feedback on character, pacing, dialogue, hook — not just pitch strength.
+- AI Insights adapted: instead of "producer recommendation", gives "editorial recommendation".
+- Gate: stories stay truncated for guests past ~1,000 characters (same mechanic as pitches, just longer allowance).
+- Genre system already covers fiction genres (DRAMA, THRILLER, COMEDY, etc.) — reuse as-is.
+
+#### Mobile App — What It Means
+- Build after short story feature is stable on web (~Month 2–3).
+- Stack: **Expo (React Native)** — reuses TypeScript types and `lib/api.ts` almost unchanged.
+- All 40+ backend REST endpoints are already mobile-ready (JWT stateless, standard JSON).
+- Priority screens for v1 mobile: Feed, Browse, Story/Idea detail (read), Write (Tiptap → native editor), Profile, Notifications, Messages.
+- OAuth deep links via Expo AuthSession (Google + GitHub; Facebook/X after validation).
+- Push notifications via Expo Notifications + FCM (replaces 3-second polling).
+- **When to build:** after 100+ active web users and short story publishing is live. Don't build mobile before product-market fit — web iterates 10× faster.
+
+#### Revised North Star
+| Phase | Focus |
+|---|---|
+| Now → Month 1 | Ship short story publishing (new STORY category, adapted AI prompts, word count UI) |
+| Month 2 | Seed platform with 20–30 short stories + launch to writers communities |
+| Month 3 | Begin Expo mobile app — Feed + Read + Write screens |
+| Month 4–5 | Mobile beta (TestFlight / Play Store internal) |
+| Month 6 | Mobile public launch + Scout Pro paywall |
+
+---
+
 ## DEPLOYMENT
 
 | Item | Value |

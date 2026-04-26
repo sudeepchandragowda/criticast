@@ -26,4 +26,5 @@ public class IdeaResponseDto {
     private int viewCount;
     private int shortlistCount;
     private int collaborationCount;
+    private int wordCount;
 }

@@ -79,6 +79,9 @@ public class Idea {
     @Column(name = "visual_pitch_generated_at")
     private LocalDateTime visualPitchGeneratedAt;
 
+    @Column(name = "word_count", nullable = false)
+    private int wordCount = 0;
+
     // ✅ Automatically set timestamps
     @PrePersist
     protected void onCreate() {
