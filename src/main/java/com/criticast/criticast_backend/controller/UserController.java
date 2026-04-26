@@ -229,6 +229,15 @@ public class UserController {
         return ResponseEntity.ok(toDto(userService.adminSetRole(id, dto.getRole())));
     }
 
+    @PostMapping("/{id}/force-verify")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<UserResponseDto> adminForceVerify(@PathVariable Long id) {
+        User user = userService.getById(id);
+        user.setEmailVerified(true);
+        userService.save(user);
+        return ResponseEntity.ok(toDto(user));
+    }
+
     // ── Admin: Scout Requests ──────────────────────────────────────────────────
 
     @GetMapping("/admin/scout-requests")
@@ -299,7 +308,7 @@ public class UserController {
                 idea.getCreator().getId(), idea.getCreator().getName(),
                 idea.getCreatedAt(), idea.getUpdatedAt(), idea.getTotalReviews(), idea.getAvgRating(),
                 idea.getScriptUrl(), idea.getVideoUrl(), false,
-                idea.getViewCount(), 0, 0
+                idea.getViewCount(), 0, 0, idea.getWordCount()
         );
     }
 }

@@ -55,14 +55,18 @@ public class IdeaService {
                 .orElseThrow(() -> new NotFoundException("User not found"));
 
         Idea idea = new Idea();
+        IdeaCategory parsedCategory = parseCategory(category);
         idea.setTitle(title.trim());
         idea.setDescription(description.trim());
-        idea.setCategory(parseCategory(category));
+        idea.setCategory(parsedCategory);
         idea.setGenre(parseGenre(genre));
         idea.setScriptUrl(scriptUrl);
         idea.setVideoUrl(videoUrl);
         idea.setCreator(creator);
         idea.setStatus(IdeaStatus.DRAFT);
+        if (parsedCategory == IdeaCategory.STORY) {
+            idea.setWordCount(computeWordCount(description));
+        }
 
         return ideaRepository.save(idea);
     }
@@ -93,19 +97,34 @@ public class IdeaService {
     }
 
     @Transactional
+    public Idea unpublishIdea(Long ideaId) {
+        Idea idea = ideaRepository.findById(ideaId)
+                .orElseThrow(() -> new NotFoundException("Idea not found"));
+        if (idea.getStatus() != IdeaStatus.PUBLISHED) {
+            throw new BadRequestException("Only PUBLISHED ideas can be unpublished");
+        }
+        idea.setStatus(IdeaStatus.DRAFT);
+        return ideaRepository.save(idea);
+    }
+
+    @Transactional
     public Idea updateIdea(Long ideaId, UpdateIdeaDto dto, String requesterEmail) {
         Idea idea = loadWithCreator(ideaId);
         assertOwnerOrAdmin(idea, requesterEmail);
 
+        IdeaCategory parsedCategory = parseCategory(dto.getCategory());
         idea.setTitle(dto.getTitle().trim());
         idea.setDescription(dto.getDescription().trim());
-        idea.setCategory(parseCategory(dto.getCategory()));
+        idea.setCategory(parsedCategory);
         idea.setGenre(parseGenre(dto.getGenre()));
         if (dto.getScriptUrl() != null) {
             idea.setScriptUrl(dto.getScriptUrl());
         }
         if (dto.getVideoUrl() != null) {
             idea.setVideoUrl(dto.getVideoUrl());
+        }
+        if (parsedCategory == IdeaCategory.STORY) {
+            idea.setWordCount(computeWordCount(dto.getDescription()));
         }
         return ideaRepository.save(idea);
     }
@@ -174,9 +193,10 @@ public class IdeaService {
             return ideaRepository.searchByStatusesAndQuery(VISIBLE_STATUSES, search.trim(), pageable);
         }
         if (genre != null) {
-            // Genre filter only applies to CONTENT ideas
+            // Genre filter applies to CONTENT and STORY; default to CONTENT if category unspecified
+            IdeaCategory genreCategory = (category == IdeaCategory.STORY) ? IdeaCategory.STORY : IdeaCategory.CONTENT;
             return ideaRepository.findByStatusesAndCategoryAndGenreOrderByFeedScoreDesc(
-                    VISIBLE_STATUSES, IdeaCategory.CONTENT, genre, pageable);
+                    VISIBLE_STATUSES, genreCategory, genre, pageable);
         }
         if (category != null) {
             return ideaRepository.findByStatusesAndCategoryOrderByFeedScoreDesc(VISIBLE_STATUSES, category, pageable);
@@ -252,6 +272,13 @@ public class IdeaService {
         } catch (IllegalArgumentException e) {
             return IdeaGenre.OTHER;
         }
+    }
+
+    private int computeWordCount(String html) {
+        if (html == null || html.isBlank()) return 0;
+        String plain = html.replaceAll("<[^>]+>", " ").replaceAll("\\s+", " ").trim();
+        if (plain.isEmpty()) return 0;
+        return plain.split("\\s+").length;
     }
 
     private Pageable pageable(int page, int size) {

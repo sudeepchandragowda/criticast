@@ -42,6 +42,11 @@ public class UserService {
         return userRepository.findById(id);
     }
 
+    public User getById(Long id) {
+        return userRepository.findById(id)
+                .orElseThrow(() -> new com.criticast.criticast_backend.exception.NotFoundException("User not found"));
+    }
+
     public User save(User user) {
         return userRepository.save(user);
     }

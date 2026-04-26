@@ -70,6 +70,13 @@ public class IdeaController {
         return ResponseEntity.ok(toDto(ideaService.publishIdea(ideaId, auth.getName())));
     }
 
+    // Admin: unpublish a PUBLISHED idea
+    @PatchMapping("/{ideaId}/unpublish")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<IdeaResponseDto> unpublishIdea(@PathVariable Long ideaId) {
+        return ResponseEntity.ok(toDto(ideaService.unpublishIdea(ideaId)));
+    }
+
     // Update a DRAFT idea (owner or admin)
     @PutMapping("/{ideaId}")
     @PreAuthorize("hasAnyRole('CREATOR', 'SCOUT', 'ADMIN')")
@@ -228,7 +235,7 @@ public class IdeaController {
                 idea.getCreatedAt(), idea.getUpdatedAt(),
                 idea.getTotalReviews(), idea.getAvgRating(),
                 idea.getScriptUrl(), idea.getVideoUrl(), false,
-                idea.getViewCount(), idea.getShortlistCount(), collabCount
+                idea.getViewCount(), idea.getShortlistCount(), collabCount, idea.getWordCount()
         );
     }
 
@@ -243,7 +250,7 @@ public class IdeaController {
                 idea.getCreatedAt(), idea.getUpdatedAt(),
                 idea.getTotalReviews(), idea.getAvgRating(),
                 idea.getScriptUrl(), idea.getVideoUrl(), false,
-                idea.getViewCount(), shortlistCount, collabCount
+                idea.getViewCount(), shortlistCount, collabCount, idea.getWordCount()
         );
     }
 
@@ -259,7 +266,7 @@ public class IdeaController {
                 idea.getCreatedAt(), idea.getUpdatedAt(),
                 idea.getTotalReviews(), idea.getAvgRating(),
                 null, null, truncated,
-                idea.getViewCount(), 0, collabCount
+                idea.getViewCount(), 0, collabCount, idea.getWordCount()
         );
     }
 
