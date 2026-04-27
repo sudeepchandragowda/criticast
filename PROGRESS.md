@@ -444,16 +444,14 @@ Criticast is being evolved into a full AI-powered idea validation platform. All 
 ### Planned AI Features (priority order)
 | Feature | Description |
 |---|---|
-| ~~**Selection-based AI Polish**~~ | ✅ Done — BubbleMenu "✦ Polish" rewrites selected text only (1500 tokens, 200-word guard). |
-| **AI Insights quality gate** | Only show Generate Insights button when idea has ≥5 reviews AND ≥50 views. Show locked state with progress indicator: "Need 5 reviews and 50 views to unlock AI Insights". |
-| ~~**AI Critic**~~ | ✅ Done — 3 perspectives (harsh critic, producer, investor) on idea page for creator. |
+| **AI Insights quality gate** | Only show Generate Insights button when idea has ≥5 reviews AND ≥50 views. Show locked state with progress indicator. |
 | **AI Pitch Builder** | User provides bullet points → AI constructs a full structured pitch. Upgrade of the existing writing assistant. |
-| **Idea Momentum Tracking** | Track strength score over time as reviews come in. Show a graph on the idea page. Creators see if momentum is growing or stalling. |
-| **AI Matchmaking** | Automatically match Creators with Collaborators based on what the idea needs vs what people's skills are |
-| **AI Scout** | AI continuously browses ideas and flags high-potential ones to human Scouts. Scouts get a weekly curated shortlist. |
-| **Market Fit Analysis** | AI analyses all ideas in a category and surfaces gaps and opportunities. Visible to all users. |
-| **Trend Detection** | Identify which genres, themes, and categories are gaining traction. Helps creators time their pitches. |
-| **Pitch-to-Script** | For content ideas — AI expands a shortlisted idea into a full treatment or episode outline |
+| **Idea Momentum Tracking** | Track strength score over time as reviews come in. Show a graph on the idea page. |
+| **AI Matchmaking** | Automatically match Creators with Collaborators based on what the idea needs vs what people's skills are. |
+| **AI Scout** | AI continuously browses ideas and flags high-potential ones to human Scouts. Weekly curated shortlist. |
+| **Market Fit Analysis** | AI analyses all ideas in a category and surfaces gaps and opportunities. |
+| **Trend Detection** | Identify which genres, themes, and categories are gaining traction. |
+| **Pitch-to-Script** | For content ideas — AI expands a shortlisted idea into a full treatment or episode outline. |
 
 ---
 
@@ -463,25 +461,42 @@ Criticast is being evolved into a full AI-powered idea validation platform. All 
 
 ---
 
-### HOW CLOSE ARE WE TO A MOBILE APP?
+### MOBILE APP — IN PROGRESS (April 2026)
 
-**Short answer: The backend is already mobile-ready. Mobile = rebuild the frontend only.**
+**Stack:** Expo (React Native) + Expo Router — no paid Expo services, test via Expo Go on device.
 
-The REST API is fully structured for mobile consumption — JWT auth, refresh tokens, all endpoints are stateless and standard. Building a React Native app means porting the UI layer, not the logic.
+**Repo:** criticast-mobile (to be created at ~/Developer/criticast-mobile)
 
-| What's done (backend — 100% reusable) | What needs rebuilding for mobile |
-|---|---|
-| All 40+ REST endpoints | All screens (React Native instead of Next.js) |
-| JWT + OAuth (Google/GitHub/Facebook/X) | OAuth deep-link flow (Expo AuthSession) |
-| Push-ready notification infrastructure | Push notifications (Expo Notifications / FCM) |
-| Messaging, follows, shortlists, AI features | Replace 3-second polling with WebSocket/SSE |
-| File upload (avatar) | Image picker (react-native-image-picker) |
+**Backend:** 100% reusable — all 40+ REST endpoints, JWT auth, stateless. Zero backend changes needed.
 
-**Estimated build time:** 4–6 weeks moving fast (all screens already designed in web version).
+**What gets reused from web:**
+- `lib/api.ts` (ported directly, replace axios baseURL)
+- `types/index.ts` (identical)
+- All business logic — auth flow, JWT refresh, feed, browse, ideas, reviews, messaging
 
-**Recommended stack:** Expo (React Native) — shares TypeScript types from frontend, can reuse `lib/api.ts` almost as-is.
+**Screen plan (v1 — testing build):**
 
-**When to build:** After validating product-market fit on web (~500 active users). Don't build mobile too early — web is faster to iterate.
+| Screen | Route | Notes |
+|---|---|---|
+| Feed | `/` | Category tabs + idea cards |
+| Browse | `/browse` | Search + category/genre filters |
+| Idea detail | `/ideas/[id]` | Full read, reviews, AI Critic (creator) |
+| Write / New idea | `/dashboard/new` | Category picker, rich text, AI polish |
+| My ideas | `/dashboard` | Drafts + published list |
+| Login | `/login` | Email/password + Google OAuth |
+| Register | `/register` | Role picker, email/password |
+| Profile | `/profile/[id]` | Avatar, bio, follow button, ideas list |
+| Messages | `/messages` | Conversation list |
+| Thread | `/messages/[id]` | Chat thread |
+| Notifications | Modal/tab | Bell notifications list |
+| Settings | `/settings` | Name, bio, avatar, role |
+
+**Auth:** JWT stored in `expo-secure-store`. Google OAuth via `expo-auth-session`. No Facebook/X/GitHub on mobile v1.
+
+**No subscriptions / paid services used:**
+- Expo Go for testing (free)
+- EAS Build not needed until App Store submission
+- All existing free tier backend (Groq, EC2, RDS) unchanged
 
 ---
 
@@ -540,33 +555,29 @@ Criticast is a **marketplace with two sides** — Creators (supply) and Scouts/c
 
 ### LAUNCH STRATEGY — STEP BY STEP
 
-#### Phase 1: Pre-launch (now → Month 1)
-- [ ] Get `ANTHROPIC_API_KEY` into EC2 — AI features must work in prod before launch
-- [ ] Fix recommendations — surface `GET /api/ideas/recommendations` on frontend ("Recommended for you" on feed)
-- [ ] Polish the landing page — add a clear value prop for each role (Creator, Critic, Scout)
-- [ ] Set up analytics (Posthog or Plausible — privacy-first, free tier) to track signups, idea publishes, reviews
-- [ ] Soft-launch with 20–30 hand-picked users: 10 creators, 10 critics, 5 scouts — seed content so the platform doesn't look empty at public launch
-- [ ] Add 5–10 demo ideas with real reviews so new visitors see a live community
+#### Phase 1: Pre-launch
+- ✅ AI features active (Groq, free tier, live in prod)
+- ✅ Recommendations surfaced on feed ("✦ Recommended" tab)
+- ✅ Landing page polished — category pills with tooltips, dual CTA, live stats
+- [ ] Set up analytics (Posthog or Plausible — free tier)
+- [ ] Seed platform with 20–30 hand-picked users + 5–10 demo ideas with reviews
 
-#### Phase 2: Public launch (Month 1–2)
-- [ ] Product Hunt launch (Tuesday/Wednesday, 12:01am PST). Prepare 3-minute demo video.
-- [ ] Post in relevant communities: r/Screenwriting, r/Filmmaking, r/startups, r/Entrepreneur, IndieHackers, Hacker News (Show HN)
-- [ ] LinkedIn outreach to: film school students, indie filmmakers, startup founders, content creators
-- [ ] Twitter/X thread: "I built a platform where you can pitch your creative idea and get real feedback from producers and critics" — link to a published idea as the hook
-- [ ] Direct outreach to 10 indie film production companies and startup accelerators — offer free Scout Pro for 3 months in exchange for feedback
+#### Phase 2: Public launch
+- [ ] Product Hunt launch (Tuesday/Wednesday 12:01am PST) + 3-min demo video
+- [ ] Post in r/Screenwriting, r/Filmmaking, r/startups, IndieHackers, Hacker News
+- [ ] LinkedIn + Twitter/X outreach to filmmakers, founders, content creators
+- [ ] Direct outreach to 10 indie production companies — offer free Scout access for feedback
 
-#### Phase 3: Growth (Month 2–6)
-- [ ] SEO: idea pages are public — ensure og:title, og:description, og:image are set properly (big traffic driver)
-- [ ] Creator content: write blog posts / LinkedIn articles on "how to pitch your idea in 2025", "what producers look for" — drives organic search
-- [ ] Email drip: when a Creator publishes an idea, send "Here's how to get your first review" — drives activation
-- [ ] Referral loop: when a Scout shortlists an idea, creator gets an email with "Your idea was shortlisted — invite a friend to see what producers see"
-- [ ] Weekly newsletter: "Top 5 ideas this week on Criticast" — curated by AI (use existing feed_score + recommendations engine)
+#### Phase 3: Growth
+- [ ] SEO — og:title, og:description, og:image on all public idea pages
+- [ ] Email drip — "Here's how to get your first review" sent after first publish
+- [ ] Referral nudge — when idea is shortlisted, creator gets email with invite link
+- [ ] Weekly digest — "Top 5 ideas this week" curated by feed_score
 
-#### Phase 4: Monetization (Month 3–6, after ~200 active users)
-- [ ] Introduce Scout Pro subscription via Stripe
-- [ ] Gate: regenerating AI insights behind Scout Pro (first generation stays free)
-- [ ] A/B test pricing: $29/month vs $49/month
-- [ ] Add upgrade prompts at key friction points (Scout tries to regenerate insights → paywall)
+#### Phase 4: Monetization (after ~200 active users)
+- [ ] Scout Pro subscription via Stripe ($29–49/month)
+- [ ] Gate AI insight regeneration behind Scout Pro
+- [ ] Add upgrade prompts at key friction points
 
 ---
 
