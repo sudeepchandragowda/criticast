@@ -465,33 +465,42 @@ Criticast is being evolved into a full AI-powered idea validation platform. All 
 
 **Stack:** Expo (React Native) + Expo Router — no paid Expo services, test via Expo Go on device.
 
-**Repo:** criticast-mobile (to be created at ~/Developer/criticast-mobile)
+**Repo:** ~/Developer/criticast-mobile (created, running on device via Expo Go)
 
 **Backend:** 100% reusable — all 40+ REST endpoints, JWT auth, stateless. Zero backend changes needed.
 
 **What gets reused from web:**
-- `lib/api.ts` (ported directly, replace axios baseURL)
-- `types/index.ts` (identical)
+- `lib/api.ts` (ported directly, axios replaced with fetch, SecureStore for JWT)
+- `lib/types.ts` (identical types)
 - All business logic — auth flow, JWT refresh, feed, browse, ideas, reviews, messaging
 
-**Screen plan (v1 — testing build):**
+**Screens — current build status:**
 
-| Screen | Route | Notes |
-|---|---|---|
-| Feed | `/` | Category tabs + idea cards |
-| Browse | `/browse` | Search + category/genre filters |
-| Idea detail | `/ideas/[id]` | Full read, reviews, AI Critic (creator) |
-| Write / New idea | `/dashboard/new` | Category picker, rich text, AI polish |
-| My ideas | `/dashboard` | Drafts + published list |
-| Login | `/login` | Email/password + Google OAuth |
-| Register | `/register` | Role picker, email/password |
-| Profile | `/profile/[id]` | Avatar, bio, follow button, ideas list |
-| Messages | `/messages` | Conversation list |
-| Thread | `/messages/[id]` | Chat thread |
-| Notifications | Modal/tab | Bell notifications list |
-| Settings | `/settings` | Name, bio, avatar, role |
+| Screen | File | Status | Notes |
+|---|---|---|---|
+| Login | `(auth)/login.tsx` | ✅ Built | Email/password, SecureStore JWT |
+| Register | `(auth)/register.tsx` | ✅ Built | Role picker (CREATOR/CRITIC) |
+| Feed | `(tabs)/index.tsx` | ✅ Built | For You / Following / ✦ Picks tabs, category pills, infinite scroll |
+| Browse | `(tabs)/browse.tsx` | ✅ Built | Search + category filter, load more |
+| Write | `(tabs)/write.tsx` | ✅ Built | Category picker, genre picker, TextInput editor, save draft + publish |
+| Messages list | `(tabs)/messages.tsx` | ✅ Built | Conversation list with unread count |
+| My Profile | `(tabs)/profile.tsx` | ✅ Built | Own profile, ideas list |
+| Idea detail | `ideas/[id].tsx` | ✅ Built | Full read, star rating, review submit, shortlist toggle, follow/unfollow |
+| Message thread | `messages/[id].tsx` | ✅ Built | Chat thread, send message |
+| User profile | `profile/[id].tsx` | ✅ Built | Public profile with follow button |
+| Edit profile | `edit-profile.tsx` | ✅ Built | Name, bio, social links |
 
-**Auth:** JWT stored in `expo-secure-store`. Google OAuth via `expo-auth-session`. No Facebook/X/GitHub on mobile v1.
+**Auth:** JWT stored in `expo-secure-store`. No Google OAuth on mobile v1 (email/password only).
+
+**Known gaps / not yet built:**
+- Notifications screen (no bell tab yet)
+- My Ideas / Drafts management screen
+- Avatar upload on mobile
+- Google OAuth deep link (expo-auth-session)
+- AI Critic view on idea detail
+- Visual Pitch view on idea detail
+- Pull-to-refresh on all screens (some missing)
+- Error states shown to user (most catch blocks are silent)
 
 **No subscriptions / paid services used:**
 - Expo Go for testing (free)
