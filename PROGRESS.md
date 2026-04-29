@@ -695,6 +695,13 @@ c343a31 feat: show truncation gate on idea page for unauthenticated visitors
 
 ### Backend (criticast-backend)
 ```
+542d82f feat: short story publishing — STORY category, word count, prose AI prompts
+44507c7 fix: use findWithCreatorById in AiCriticController to avoid LazyInitializationException
+7e3942d feat: AI Critic (3 perspectives) + admin extras (unpublish, force-verify, delete review)
+e8c1593 fix: genre filter scoped to CONTENT category — V24 migration cleans bad data, browse query adds category constraint
+621200e feat: tune AI polish prompts for Indian film/OTT industry — preserve author voice, target Indian producers
+d4005a0 fix: raise selection polish token limit from 512 to 1500
+bffeb55 feat: selection-based AI polish — selectionOnly flag, dedicated prompt, 512 token limit
 7826452 feat: Scout request system — save to DB, admin approve/reject panel
 13466cb feat: switch AI provider to Groq (free tier, llama-3.3-70b-versatile)
 5fcd866 feat: switch AI provider from Anthropic to Google Gemini (free tier)
