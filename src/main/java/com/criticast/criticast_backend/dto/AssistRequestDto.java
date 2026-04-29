@@ -16,4 +16,6 @@ public class AssistRequestDto {
     private String content;
 
     private boolean selectionOnly = false;
+
+    private String category = "";
 }

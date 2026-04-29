@@ -19,10 +19,19 @@ public class AiWritingAssistantService {
             throw new BadRequestException("AI service is not configured.");
         }
 
-        String prompt = req.isSelectionOnly()
-                ? buildSelectionPrompt(req.getContent())
-                : buildPrompt(req.getTitle(), req.getGenre(), req.getContent());
-        int maxTokens = req.isSelectionOnly() ? 1500 : 2048;
+        boolean isStory = "STORY".equalsIgnoreCase(req.getCategory());
+        String prompt;
+        int maxTokens;
+        if (req.isSelectionOnly()) {
+            prompt = buildSelectionPrompt(req.getContent());
+            maxTokens = 1500;
+        } else if (isStory) {
+            prompt = buildStoryPrompt(req.getTitle(), req.getGenre(), req.getContent());
+            maxTokens = 8000;
+        } else {
+            prompt = buildPitchPrompt(req.getTitle(), req.getGenre(), req.getContent());
+            maxTokens = 2048;
+        }
         String improved = aiClient.call(prompt, maxTokens);
 
         // Strip markdown code fences if the model wraps the response
@@ -55,7 +64,31 @@ public class AiWritingAssistantService {
                 """.formatted(selection);
     }
 
-    private String buildPrompt(String title, String genre, String content) {
+    private String buildStoryPrompt(String title, String genre, String content) {
+        return """
+                You are a professional fiction editor for the Indian literary and content market. \
+                A writer on Criticast has submitted a short story titled "%s" (genre: %s) \
+                for editorial polish before it is seen by scouts, publishers, and OTT adaptation teams.
+
+                Here is their draft in HTML format:
+                %s
+
+                Polish the entire story as a professional editor would:
+                - Preserve the author's original voice, narrative structure, and creative vision completely
+                - Improve sentence flow, pacing, and paragraph rhythm without changing the plot or characters
+                - Fix grammatical errors and awkward phrasing
+                - Strengthen dialogue where it feels flat, keeping it natural and culturally authentic for the Indian context
+                - Enhance vivid imagery and sensory details where they are weak, without over-writing
+                - Maintain the genre tone (%s) throughout — do not soften horror, flatten comedy, or neutralise drama
+                - Keep the HTML structure intact (preserve all tags, headings, paragraphs, line breaks, etc.)
+
+                Return ONLY the fully polished HTML — the complete story, nothing cut. \
+                No preamble, no explanation, no markdown code fences. \
+                Do not summarise or truncate — output the entire story from beginning to end.
+                """.formatted(title, genre, content, genre);
+    }
+
+    private String buildPitchPrompt(String title, String genre, String content) {
         return """
                 You are a pitch consultant for the Indian film and content industry, helping creators \
                 on Criticast — a platform where writers, filmmakers, and creators pitch ideas to \
