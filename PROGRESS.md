@@ -493,13 +493,14 @@ Criticast is being evolved into a full AI-powered idea validation platform. All 
 **Auth:** JWT stored in `expo-secure-store`. No Google OAuth on mobile v1 (email/password only).
 
 **Known gaps / not yet built:**
-- Notifications screen (no bell tab yet)
-- My Ideas / Drafts management screen
+- ~~Notifications screen~~ ✅ Done — Alerts tab (bell icon), type-badged list, mark-all-read on open, tap to navigate to idea or profile
+- ~~Edit idea screen~~ ✅ Done — app/ideas/edit/[id].tsx: edit title/description/category/genre, publish drafts inline
+- ~~Review comment broken~~ ✅ Done — was a Text component, now proper TextInput
+- My Ideas / Drafts management screen (publish/delete actions inline on profile)
 - Avatar upload on mobile
 - Google OAuth deep link (expo-auth-session)
 - AI Critic view on idea detail
 - Visual Pitch view on idea detail
-- Pull-to-refresh on all screens (some missing)
 - Error states shown to user (most catch blocks are silent)
 
 **No subscriptions / paid services used:**
