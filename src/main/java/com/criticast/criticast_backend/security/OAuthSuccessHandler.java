@@ -16,6 +16,8 @@ import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
 
+import jakarta.servlet.http.HttpSession;
+
 import java.io.IOException;
 import java.util.UUID;
 
@@ -78,7 +80,14 @@ public class OAuthSuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
         RefreshToken rt = refreshTokenService.issue(user);
         AuthResponseDto auth = refreshTokenService.buildResponse(accessToken, rt, user.isEmailVerified());
 
-        String redirectUrl = frontendUrl + "/auth/callback"
+        HttpSession session = request.getSession(false);
+        String mobileCallbackUrl = session != null ? (String) session.getAttribute("mobileCallbackUrl") : null;
+        if (mobileCallbackUrl != null && session != null) {
+            session.removeAttribute("mobileCallbackUrl");
+        }
+
+        String base = (mobileCallbackUrl != null) ? mobileCallbackUrl : (frontendUrl + "/auth/callback");
+        String redirectUrl = base
                 + "?token=" + auth.getToken()
                 + "&refreshToken=" + auth.getRefreshToken()
                 + "&userId=" + user.getId()
