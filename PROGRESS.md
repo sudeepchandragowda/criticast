@@ -497,12 +497,16 @@ Criticast is being evolved into a full AI-powered idea validation platform. All 
 - ~~Notifications screen~~ ✅ Done — Alerts tab (bell icon), type-badged list, mark-all-read on open, tap to navigate to idea or profile
 - ~~Edit idea screen~~ ✅ Done — app/ideas/edit/[id].tsx: edit title/description/category/genre, publish drafts inline
 - ~~Review comment broken~~ ✅ Done — was a Text component, now proper TextInput
-- My Ideas / Drafts management screen (publish/delete actions inline on profile)
-- Avatar upload on mobile
-- Google OAuth deep link (expo-auth-session)
-- AI Critic view on idea detail
-- Visual Pitch view on idea detail
-- Error states shown to user (most catch blocks are silent)
+- ~~My Ideas management~~ ✅ Done — publish/edit/delete buttons per idea in profile My Ideas tab
+- ~~Avatar upload~~ ✅ Done — expo-image-picker, crop to square, POST multipart to /api/users/me/avatar
+- ~~AI Insights on idea detail~~ ✅ Done — generate/regenerate button, strength score badge, key themes, producer recommendation, stale warning
+- ~~AI Critic on idea detail~~ ✅ Done — owner only, 3 cards (story-aware labels), generate/re-critique button
+- ~~Visual Pitch on idea detail~~ ✅ Done — generate/regenerate, slides rendered as dark-bg cards
+- ~~AI Polish on Write screen~~ ✅ Done — ✦ Polish with AI button, category-aware prompt
+- ~~Role change~~ ✅ Done — Creator ↔ Critic toggle in edit-profile
+- ~~Scout request~~ ✅ Done — form in edit-profile, pending/rejected states
+- ~~Error states~~ ✅ Done — all catch blocks now show Alert.alert instead of silently failing
+- Google OAuth deep link (expo-auth-session) — deferred, email/password covers v1
 
 **No subscriptions / paid services used:**
 - Expo Go for testing (free)
