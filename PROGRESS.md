@@ -140,6 +140,9 @@ CritiCast is expanding from an idea-pitching platform into a **short story publi
 
 | Migration | What it does |
 |---|---|
+| V25 | Add word_count INT to ideas (auto-computed from HTML content on create/update) |
+| V24 | Reset genre=OTHER on all non-CONTENT ideas (Business/Product/Creative had stale DRAMA values) |
+| V23 | Add scout_requests table (id, user_id, message, status PENDING/APPROVED/REJECTED, created_at) |
 | V22 | Add visual_pitch_json TEXT + visual_pitch_generated_at TIMESTAMP to ideas |
 | V21 | Rename roles: VIEWER→CRITIC, PRODUCER→SCOUT. Drops old role check constraint, updates all rows, re-adds constraint with CREATOR/CRITIC/SCOUT/ADMIN |
 | V20 | Add skills TEXT to users + collaborations table (user_id, idea_id, role, unique per trio) |
@@ -173,7 +176,7 @@ CritiCast is expanding from an idea-pitching platform into a **short story publi
 
 **IdeaStatus:** DRAFT · PUBLISHED *(SHORTLISTED was removed in V10)*
 
-**IdeaCategory:** CONTENT · BUSINESS · PRODUCT · CREATIVE
+**IdeaCategory:** CONTENT · BUSINESS · PRODUCT · CREATIVE · STORY
 
 **IdeaGenre:** DRAMA · THRILLER · COMEDY · ACTION · ROMANCE · HORROR · SCI_FI · FANTASY · MYSTERY · CRIME · ADVENTURE · OTHER
 
@@ -190,7 +193,7 @@ CritiCast is expanding from an idea-pitching platform into a **short story publi
 - `POST /logout` — revoke refresh token
 - `GET /verify-email?token=` — verify email from link
 - `POST /resend-verification` — resend verification email (authenticated)
-- `GET /mobile-oauth?provider=&callbackUrl=` — initiates server-side OAuth2 flow for mobile; stores `callbackUrl` (must be `criticast://` or `exp://` scheme) in session; `OAuthSuccessHandler` deep-links back with `?token=&refreshToken=&userId=&isNewUser=`
+- `GET /mobile-oauth?provider=&callbackUrl=` — initiates server-side OAuth2 flow for mobile; stores `callbackUrl` (must be `criticast://` or `exp://` scheme) in session; `OAuthSuccessHandler` deep-links back with `?token=&refreshToken=&userId=&role=&isNewUser=`. `AuthResponseDto` includes `userId` + `role` fields (added alongside mobile OAuth)
 
 **Security:** BCrypt passwords · JWT stateless · single-session refresh token rotation · RateLimitFilter 20 req/min per IP on `/api/auth/**`
 
@@ -238,7 +241,7 @@ CritiCast is expanding from an idea-pitching platform into a **short story publi
 - `GET /idea/{ideaId}/producers` — list of {id, name} of Scouts who shortlisted this idea (creator or ADMIN only, 403 otherwise)
 
 ### AI `/api/ideas/{id}/insights`, `/api/ai`, `/api/ideas/{id}/visual-pitch`
-- `POST /api/ideas/{id}/insights` — generate: summary · sentiment JSON · keyThemes JSON · producerRecommendation · strengthScore 1–10
+- `POST /api/ideas/{id}/insights` — generate: summary · sentiment JSON · keyThemes JSON · producerRecommendation · strengthScore 1–10 (SCOUT · ADMIN only)
 - `GET /api/ideas/{id}/insights` — cached; `isStale=true` if new reviews since last generation
 - `POST /api/ai/assist` — AI writing assistant: polish HTML pitch text (no auth required)
 - `POST /api/ai/transcribe` — audio transcription via Groq Whisper (whisper-large-v3-turbo); multipart file upload, returns `{ "text": "..." }` (no auth required)
@@ -272,7 +275,7 @@ CritiCast is expanding from an idea-pitching platform into a **short story publi
 | File | Purpose |
 |---|---|
 | `security/OAuthSuccessHandler.java` | Handles OAuth login → creates/finds user → issues JWT → redirects to frontend with token + isNewUser flag |
-| `security/SecurityConfig.java` | Spring Security config: public vs protected routes, OAuth2 setup |
+| `security/SecurityConfig.java` | Spring Security config: public vs protected routes, OAuth2 setup. Custom `OAuth2AuthorizationRequestResolver` adds `prompt=select_account` for Google (forces account picker, prevents auto-login to last account). |
 | `security/RateLimitFilter.java` | 20 req/min per IP on /api/auth/** |
 | `service/EmailService.java` | Resend integration: verification email + shortlist notification. Fails silently if RESEND_API_KEY not set |
 | `service/NotificationService.java` | Creates in-app notifications on shortlist and review events |
@@ -441,7 +444,7 @@ Criticast is being evolved into a full AI-powered idea validation platform. All 
 |---|---|
 | AI insights (summary, sentiment, key themes, strength score 1–10) | ✅ Live (Groq, active) |
 | AI writing assistant (polish pitch in Tiptap editor) | ✅ Live (Groq, active) |
-| Audio transcription (Groq Whisper whisper-large-v3-turbo) | ✅ Built (uncommitted) — POST /api/ai/transcribe |
+| Audio transcription (Groq Whisper whisper-large-v3-turbo) | ✅ Built (uncommitted — AiClient.java + AiAssistController.java modified locally, not yet pushed) — POST /api/ai/transcribe |
 | AI skill validation (collaboration system) | ✅ Live (Groq, active) |
 | AI personalized recommendations | ✅ Live (Groq, active in prod) |
 | Visual Pitch Builder | ✅ Live (Groq, active in prod) — category-specific animated slide deck from idea content |
@@ -483,7 +486,8 @@ Criticast is being evolved into a full AI-powered idea validation platform. All 
 
 | Screen | File | Status | Notes |
 |---|---|---|---|
-| Login | `(auth)/login.tsx` | ✅ Built | Email/password, SecureStore JWT |
+| Login | `(auth)/login.tsx` | ✅ Built | Medium-style landing page. OAuth: Google/GitHub/Facebook/X buttons. "Continue with Email" navigates to separate email-login screen. Google uses `prompt=select_account` to force account picker. |
+| Email login | `(auth)/email-login.tsx` | ✅ Built | Dedicated email+password screen. Stores token/refreshToken/userId/role in SecureStore. |
 | Register | `(auth)/register.tsx` | ✅ Built | Role picker (CREATOR/CRITIC) |
 | Feed | `(tabs)/index.tsx` | ✅ Built | For You / Following / ✦ Picks tabs, category pills, infinite scroll |
 | Browse | `(tabs)/browse.tsx` | ✅ Built | Search + category filter, load more |
@@ -495,7 +499,7 @@ Criticast is being evolved into a full AI-powered idea validation platform. All 
 | User profile | `profile/[id].tsx` | ✅ Built | Public profile with follow button |
 | Edit profile | `edit-profile.tsx` | ✅ Built | Name, bio, social links |
 
-**Auth:** JWT stored in `expo-secure-store`. No Google OAuth on mobile v1 (email/password only).
+**Auth:** JWT stored in `expo-secure-store`. OAuth on mobile via `/api/auth/mobile-oauth` deep link flow — Google, GitHub, Facebook, X (Twitter) buttons on login screen. Email/password also supported via separate `email-login.tsx` screen. Role stored in SecureStore at all auth entry points so it's available app-wide without extra API calls.
 
 **Known gaps / not yet built:**
 - ~~Notifications screen~~ ✅ Done — Alerts tab (bell icon), type-badged list, mark-all-read on open, tap to navigate to idea or profile
@@ -510,7 +514,8 @@ Criticast is being evolved into a full AI-powered idea validation platform. All 
 - ~~Role change~~ ✅ Done — Creator ↔ Critic toggle in edit-profile
 - ~~Scout request~~ ✅ Done — form in edit-profile, pending/rejected states
 - ~~Error states~~ ✅ Done — all catch blocks now show Alert.alert instead of silently failing
-- Google OAuth deep link (expo-auth-session) — backend endpoint ready (`/api/auth/mobile-oauth`); mobile client integration deferred, email/password covers v1
+- ~~Google OAuth deep link~~ ✅ Done — all 4 providers (Google/GitHub/Facebook/X) on mobile login via `/api/auth/mobile-oauth` deep link flow
+- Mobile repo has no git remote configured yet — local only, not pushed anywhere
 
 **No subscriptions / paid services used:**
 - Expo Go for testing (free)
