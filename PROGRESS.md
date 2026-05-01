@@ -190,6 +190,7 @@ CritiCast is expanding from an idea-pitching platform into a **short story publi
 - `POST /logout` — revoke refresh token
 - `GET /verify-email?token=` — verify email from link
 - `POST /resend-verification` — resend verification email (authenticated)
+- `GET /mobile-oauth?provider=&callbackUrl=` — initiates server-side OAuth2 flow for mobile; stores `callbackUrl` (must be `criticast://` or `exp://` scheme) in session; `OAuthSuccessHandler` deep-links back with `?token=&refreshToken=&userId=&isNewUser=`
 
 **Security:** BCrypt passwords · JWT stateless · single-session refresh token rotation · RateLimitFilter 20 req/min per IP on `/api/auth/**`
 
@@ -240,6 +241,7 @@ CritiCast is expanding from an idea-pitching platform into a **short story publi
 - `POST /api/ideas/{id}/insights` — generate: summary · sentiment JSON · keyThemes JSON · producerRecommendation · strengthScore 1–10
 - `GET /api/ideas/{id}/insights` — cached; `isStale=true` if new reviews since last generation
 - `POST /api/ai/assist` — AI writing assistant: polish HTML pitch text (no auth required)
+- `POST /api/ai/transcribe` — audio transcription via Groq Whisper (whisper-large-v3-turbo); multipart file upload, returns `{ "text": "..." }` (no auth required)
 - `POST /api/ideas/{id}/visual-pitch` — generate + cache category-specific slide deck JSON (authenticated)
 - `GET /api/ideas/{id}/visual-pitch` — serve cached visual pitch (public)
 
@@ -278,6 +280,7 @@ CritiCast is expanding from an idea-pitching platform into a **short story publi
 | `service/AiInsightService.java` | Calls AI to generate insights; caches result; stale detection |
 | `service/AiRecommendationService.java` | AI-personalized idea recommendations |
 | `service/AiWritingAssistantService.java` | AI polish endpoint for Tiptap editor |
+| `controller/MobileOAuthController.java` | `GET /api/auth/mobile-oauth` — initiates OAuth2 for mobile, stores deep link callback in session |
 | `service/VisualPitchService.java` | Generates category-specific slide JSON (CONTENT/BUSINESS/PRODUCT/CREATIVE prompts); caches in ideas table |
 | `service/FeedScoreService.java` | Composite ranking: bayesian_avg × log(engagement) × freshness + producer_signal + velocity. Triggered on review/shortlist events. Nightly @Scheduled decay at 03:00. |
 | `config/FlywayConfig.java` | Explicit Flyway config (auto-config disabled) |
@@ -304,7 +307,7 @@ CritiCast is expanding from an idea-pitching platform into a **short story publi
 | `/admin` | Admin panel | ADMIN only: four tabs — Users (search, role change, force-verify email, delete) + Ideas (search by title, status badge, Unpublish published ideas, delete) + Scout Requests (approve/reject with amber badge) + Reviews (enter Idea ID → list reviews → delete any) |
 | `/browse` | Discover | Search + 4 category tabs (Content/Business/Product/Creative, no All tab) + genre chips (Content only) + feed_score sorted results |
 | `/discover` | — | Redirects to /browse |
-| `/about` | Mission | Primary mission page — includes "Who is Criticast for?" section explaining Creator, Critic, Scout. Linked as "Mission" in navbar and "About" in footer. |
+| `/about` | Mission | Primary mission page — Creator/Critic/Scout roles, all 5 categories (incl. Story), AI features section (Critic, Insights, Visual Pitch, Writing Assistant, Recommendations), mobile app mention. Last rewritten 2026-05-01. |
 | `/mission` | — | Redirects to /about |
 | `/terms` | Terms of Use | Usage rules, content ownership, AI disclaimer, liability |
 | `/privacy` | Privacy Policy | Data collection, Anthropic/Claude usage, JWT storage, user rights |
@@ -438,6 +441,7 @@ Criticast is being evolved into a full AI-powered idea validation platform. All 
 |---|---|
 | AI insights (summary, sentiment, key themes, strength score 1–10) | ✅ Live (Groq, active) |
 | AI writing assistant (polish pitch in Tiptap editor) | ✅ Live (Groq, active) |
+| Audio transcription (Groq Whisper whisper-large-v3-turbo) | ✅ Built (uncommitted) — POST /api/ai/transcribe |
 | AI skill validation (collaboration system) | ✅ Live (Groq, active) |
 | AI personalized recommendations | ✅ Live (Groq, active in prod) |
 | Visual Pitch Builder | ✅ Live (Groq, active in prod) — category-specific animated slide deck from idea content |
@@ -506,7 +510,7 @@ Criticast is being evolved into a full AI-powered idea validation platform. All 
 - ~~Role change~~ ✅ Done — Creator ↔ Critic toggle in edit-profile
 - ~~Scout request~~ ✅ Done — form in edit-profile, pending/rejected states
 - ~~Error states~~ ✅ Done — all catch blocks now show Alert.alert instead of silently failing
-- Google OAuth deep link (expo-auth-session) — deferred, email/password covers v1
+- Google OAuth deep link (expo-auth-session) — backend endpoint ready (`/api/auth/mobile-oauth`); mobile client integration deferred, email/password covers v1
 
 **No subscriptions / paid services used:**
 - Expo Go for testing (free)
@@ -701,6 +705,8 @@ c343a31 feat: show truncation gate on idea page for unauthenticated visitors
 
 ### Backend (criticast-backend)
 ```
+8442644 feat: mobile OAuth — /api/auth/mobile-oauth endpoint + deep link redirect in OAuthSuccessHandler
+(wip)   feat: audio transcription — POST /api/ai/transcribe via Groq Whisper (whisper-large-v3-turbo), uncommitted
 542d82f feat: short story publishing — STORY category, word count, prose AI prompts
 44507c7 fix: use findWithCreatorById in AiCriticController to avoid LazyInitializationException
 7e3942d feat: AI Critic (3 perspectives) + admin extras (unpublish, force-verify, delete review)
