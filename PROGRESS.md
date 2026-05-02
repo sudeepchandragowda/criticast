@@ -444,7 +444,7 @@ Criticast is being evolved into a full AI-powered idea validation platform. All 
 |---|---|
 | AI insights (summary, sentiment, key themes, strength score 1–10) | ✅ Live (Groq, active) |
 | AI writing assistant (polish pitch in Tiptap editor) | ✅ Live (Groq, active) |
-| Audio transcription (Groq Whisper whisper-large-v3-turbo) | ✅ Built (uncommitted — AiClient.java + AiAssistController.java modified locally, not yet pushed) — POST /api/ai/transcribe |
+| Audio transcription (Groq Whisper whisper-large-v3-turbo) | ✅ Live (Groq, active in prod) — POST /api/ai/transcribe |
 | AI skill validation (collaboration system) | ✅ Live (Groq, active) |
 | AI personalized recommendations | ✅ Live (Groq, active in prod) |
 | Visual Pitch Builder | ✅ Live (Groq, active in prod) — category-specific animated slide deck from idea content |
@@ -452,7 +452,7 @@ Criticast is being evolved into a full AI-powered idea validation platform. All 
 ### Planned AI Features (priority order)
 | Feature | Description |
 |---|---|
-| **AI Insights quality gate** | Only show Generate Insights button when idea has ≥5 reviews AND ≥50 views. Show locked state with progress indicator. |
+| ~~AI Insights quality gate~~ | ✅ Done | POST /insights returns 400 if <5 reviews or <50 views. GET /insights always returns 200 with gate progress fields (gateUnlocked, currentReviews, currentViews, requiredReviews, requiredViews). Frontend can show locked state with progress bar. |
 | **AI Pitch Builder** | User provides bullet points → AI constructs a full structured pitch. Upgrade of the existing writing assistant. |
 | **Idea Momentum Tracking** | Track strength score over time as reviews come in. Show a graph on the idea page. |
 | **AI Matchmaking** | Automatically match Creators with Collaborators based on what the idea needs vs what people's skills are. |
