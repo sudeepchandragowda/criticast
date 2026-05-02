@@ -39,14 +39,23 @@ public class AiInsightService {
         this.objectMapper = new ObjectMapper();
     }
 
+    static final int GATE_MIN_REVIEWS = 5;
+    static final int GATE_MIN_VIEWS   = 50;
+
     @Transactional
     public AiInsightResponseDto generateInsights(Long ideaId) {
         if (!aiClient.isConfigured()) {
-            throw new BadRequestException("AI service is not configured. Set GEMINI_API_KEY environment variable.");
+            throw new BadRequestException("AI service is not configured. Set GROQ_API_KEY environment variable.");
         }
 
         Idea idea = ideaRepository.findWithCreatorById(ideaId)
                 .orElseThrow(() -> new NotFoundException("Idea not found"));
+
+        if (idea.getTotalReviews() < GATE_MIN_REVIEWS || idea.getViewCount() < GATE_MIN_VIEWS) {
+            throw new BadRequestException(
+                    "AI Insights unlock at " + GATE_MIN_REVIEWS + " reviews and " + GATE_MIN_VIEWS + " views. " +
+                    "This idea has " + idea.getTotalReviews() + " review(s) and " + idea.getViewCount() + " view(s).");
+        }
 
         List<Review> reviews = reviewRepository.findByIdea_Id(ideaId);
         if (reviews.isEmpty()) {
@@ -57,23 +66,21 @@ public class AiInsightService {
         String rawResponse = aiClient.call(prompt, 1024);
         AiInsight insight = parseAndSave(idea, reviews.size(), rawResponse);
 
-        return toDto(insight, idea.getTotalReviews());
+        return toDto(insight, idea);
     }
 
     @Transactional(readOnly = true)
     public AiInsightResponseDto getInsights(Long ideaId) {
-        ideaRepository.findById(ideaId)
+        Idea idea = ideaRepository.findById(ideaId)
                 .orElseThrow(() -> new NotFoundException("Idea not found"));
 
-        AiInsight insight = aiInsightRepository.findByIdeaId(ideaId)
-                .orElseThrow(() -> new NotFoundException(
-                        "No AI insights generated yet. POST to /api/ideas/" + ideaId + "/insights to generate."));
+        Optional<AiInsight> insightOpt = aiInsightRepository.findByIdeaId(ideaId);
+        if (insightOpt.isEmpty()) {
+            // Return gate status so frontend can render a progress indicator
+            return gateOnlyDto(ideaId, idea);
+        }
 
-        // Load current review count to check staleness
-        int currentReviewCount = ideaRepository.findById(ideaId)
-                .map(Idea::getTotalReviews).orElse(0);
-
-        return toDto(insight, currentReviewCount);
+        return toDto(insightOpt.get(), idea);
     }
 
     // --- private helpers ---
@@ -150,7 +157,15 @@ public class AiInsightService {
         }
     }
 
-    private AiInsightResponseDto toDto(AiInsight insight, int currentReviewCount) {
+    private AiInsightResponseDto gateOnlyDto(Long ideaId, Idea idea) {
+        boolean unlocked = idea.getTotalReviews() >= GATE_MIN_REVIEWS && idea.getViewCount() >= GATE_MIN_VIEWS;
+        return new AiInsightResponseDto(
+                ideaId, null, null, null, null, null, 0, false, null,
+                unlocked, idea.getTotalReviews(), idea.getViewCount(),
+                GATE_MIN_REVIEWS, GATE_MIN_VIEWS);
+    }
+
+    private AiInsightResponseDto toDto(AiInsight insight, Idea idea) {
         try {
             JsonNode sentimentNode = objectMapper.readTree(insight.getSentimentJson());
             JsonNode themesNode = objectMapper.readTree(insight.getKeyThemesJson());
@@ -164,7 +179,8 @@ public class AiInsightService {
             List<String> themes = new ArrayList<>();
             themesNode.forEach(n -> themes.add(n.asText()));
 
-            boolean isStale = currentReviewCount > insight.getReviewsCountAtGeneration();
+            boolean isStale = idea.getTotalReviews() > insight.getReviewsCountAtGeneration();
+            boolean unlocked = idea.getTotalReviews() >= GATE_MIN_REVIEWS && idea.getViewCount() >= GATE_MIN_VIEWS;
 
             return new AiInsightResponseDto(
                     insight.getIdea().getId(),
@@ -175,7 +191,12 @@ public class AiInsightService {
                     insight.getStrengthScore(),
                     insight.getReviewsCountAtGeneration(),
                     isStale,
-                    insight.getGeneratedAt()
+                    insight.getGeneratedAt(),
+                    unlocked,
+                    idea.getTotalReviews(),
+                    idea.getViewCount(),
+                    GATE_MIN_REVIEWS,
+                    GATE_MIN_VIEWS
             );
         } catch (Exception e) {
             throw new RuntimeException("Failed to deserialize insight data", e);

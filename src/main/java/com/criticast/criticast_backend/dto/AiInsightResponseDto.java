@@ -8,10 +8,16 @@ public record AiInsightResponseDto(
         SentimentDto sentiment,
         java.util.List<String> keyThemes,
         String producerRecommendation,
-        Integer strengthScore,    // 1–10 AI-generated score; null for insights generated before V19
+        Integer strengthScore,
         int reviewsAnalyzed,
-        boolean isStale,          // true if new reviews arrived after last generation
-        LocalDateTime generatedAt
+        boolean isStale,
+        LocalDateTime generatedAt,
+        // Gate progress — always present so the frontend can render a progress indicator
+        boolean gateUnlocked,
+        int currentReviews,
+        int currentViews,
+        int requiredReviews,
+        int requiredViews
 ) {
     public record SentimentDto(int positive, int neutral, int negative) {}
 }
