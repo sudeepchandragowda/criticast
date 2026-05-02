@@ -31,19 +31,20 @@ public class AiCriticService {
         String genre = idea.getGenre() != null ? idea.getGenre().name() : "GENERAL";
         String category = idea.getCategory() != null ? idea.getCategory().name() : "CONTENT";
         boolean isStory = idea.getCategory() == IdeaCategory.STORY;
-        String description = idea.getDescription() != null
+        String rawDesc = idea.getDescription() != null
                 ? idea.getDescription().replaceAll("<[^>]+>", " ").replaceAll("\\s+", " ").trim()
                 : "";
+        String description = rawDesc.isEmpty() ? "(no description provided — only the title exists)" : rawDesc;
 
         String harshCritic = aiClient.call(
                 isStory ? buildLiteraryCriticPrompt(title, genre, description)
-                        : buildHarshCriticPrompt(title, genre, category, description), 600);
+                        : buildHarshCriticPrompt(title, genre, category, description), 200);
         String producer = aiClient.call(
                 isStory ? buildPublisherPrompt(title, genre, description)
-                        : buildProducerPrompt(title, genre, category, description), 600);
+                        : buildProducerPrompt(title, genre, category, description), 200);
         String investor = aiClient.call(
                 isStory ? buildAdaptationScoutPrompt(title, genre, description)
-                        : buildInvestorPrompt(title, genre, category, description), 600);
+                        : buildInvestorPrompt(title, genre, category, description), 200);
 
         return new AiCriticResponseDto(harshCritic.trim(), producer.trim(), investor.trim());
     }
@@ -62,7 +63,7 @@ public class AiCriticService {
                 an experienced Indian producer roll their eyes. Be direct but constructive — end with one \
                 specific thing they must fix before this idea is ready.
 
-                Write in 3–4 sentences. No preamble. Start directly with your critique.
+                2–3 SHORT sentences, under 60 words. No preamble. Start directly with your critique. If there is almost no content, say so bluntly in one sentence.
                 """.formatted(genre, title, category, description);
     }
 
@@ -78,7 +79,7 @@ public class AiCriticService {
                 Evaluate this from a producer's lens: Is there an audience for this? Which platform \
                 would pick it up? What's the production challenge? What's the commercial opportunity?
 
-                Write in 3–4 sentences. No preamble. Start directly with your assessment.
+                2–3 SHORT sentences, under 60 words. No preamble. Start directly with your assessment. If there is almost no content, say so bluntly in one sentence.
                 """.formatted(genre, title, category, description);
     }
 
@@ -94,7 +95,7 @@ public class AiCriticService {
                 into a franchise, merchandise, or multi-platform property? What is the risk and what \
                 would make you write the cheque?
 
-                Write in 3–4 sentences. No preamble. Start directly with your assessment.
+                2–3 SHORT sentences, under 60 words. No preamble. Start directly with your assessment. If there is almost no content, say so bluntly in one sentence.
                 """.formatted(genre, title, category, description);
     }
 
@@ -113,7 +114,7 @@ public class AiCriticService {
                 problems, clichés, or weak character work? What is the single most important thing this \
                 writer must fix to make this story publishable?
 
-                Write in 3–4 sentences. No preamble. Start directly with your critique.
+                2–3 SHORT sentences, under 60 words. No preamble. Start directly with your critique. If there is almost no content, say so bluntly in one sentence.
                 """.formatted(genre, title, description);
     }
 
@@ -130,7 +131,7 @@ public class AiCriticService {
                 Which readership would connect with it? Does it have a strong enough voice and premise \
                 to stand alongside published Indian fiction? What would make you include it in a collection?
 
-                Write in 3–4 sentences. No preamble. Start directly with your assessment.
+                2–3 SHORT sentences, under 60 words. No preamble. Start directly with your assessment. If there is almost no content, say so bluntly in one sentence.
                 """.formatted(genre, title, description);
     }
 
@@ -148,7 +149,7 @@ public class AiCriticService {
                 film or web series episode? What is visually compelling about this story? What would \
                 need to be developed further for a screen adaptation? Would you flag this for your team?
 
-                Write in 3–4 sentences. No preamble. Start directly with your assessment.
+                2–3 SHORT sentences, under 60 words. No preamble. Start directly with your assessment. If there is almost no content, say so bluntly in one sentence.
                 """.formatted(genre, title, description);
     }
 }
