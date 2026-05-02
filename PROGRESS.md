@@ -507,10 +507,11 @@ Criticast is being evolved into a full AI-powered idea validation platform. All 
 - ~~Review comment broken~~ ✅ Done — was a Text component, now proper TextInput
 - ~~My Ideas management~~ ✅ Done — publish/edit/delete buttons per idea in profile My Ideas tab
 - ~~Avatar upload~~ ✅ Done — expo-image-picker, crop to square, POST multipart to /api/users/me/avatar
-- ~~AI Insights on idea detail~~ ✅ Done — generate/regenerate button, strength score badge, key themes, producer recommendation, stale warning
+- ~~AI Insights on idea detail~~ ✅ Done — gate UI: locked progress bars (reviews/views) when gate not met, Generate button for Scout/Admin only when gate unlocked, full insight card when generated
 - ~~AI Critic on idea detail~~ ✅ Done — owner only, 3 cards (story-aware labels), generate/re-critique button
 - ~~Visual Pitch on idea detail~~ ✅ Done — generate/regenerate, slides rendered as dark-bg cards
 - ~~AI Polish on Write screen~~ ✅ Done — ✦ Polish with AI button, category-aware prompt
+- ~~AI Polish on Edit screen~~ ✅ Done — ✦ Polish with AI button added to edit screen
 - ~~Role change~~ ✅ Done — Creator ↔ Critic toggle in edit-profile
 - ~~Scout request~~ ✅ Done — form in edit-profile, pending/rejected states
 - ~~Error states~~ ✅ Done — all catch blocks now show Alert.alert instead of silently failing
