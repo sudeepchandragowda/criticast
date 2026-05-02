@@ -77,6 +77,44 @@ public class AiClient {
     }
 
     /**
+     * Chat completion with system prompt + conversation history.
+     *
+     * @param systemPrompt  Sets the AI persona and context
+     * @param history       Prior turns: [{role:"user"|"assistant", content:"..."}]
+     * @param userMessage   The latest user message
+     * @param maxTokens     Max output tokens
+     */
+    public String chat(String systemPrompt, List<Map<String, String>> history, String userMessage, int maxTokens) {
+        if (!isConfigured()) {
+            throw new BadRequestException("AI service is not configured. Set GROQ_API_KEY environment variable.");
+        }
+
+        List<Map<String, Object>> messages = new java.util.ArrayList<>();
+        messages.add(Map.of("role", "system", "content", systemPrompt));
+        for (Map<String, String> h : history) messages.add(Map.of("role", h.get("role"), "content", h.get("content")));
+        messages.add(Map.of("role", "user", "content", userMessage));
+
+        Map<String, Object> body = Map.of("model", model, "max_tokens", maxTokens, "messages", messages);
+
+        try {
+            String responseBody = restClient.post()
+                    .uri("https://api.groq.com/openai/v1/chat/completions")
+                    .header("Authorization", "Bearer " + apiKey)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(body)
+                    .retrieve()
+                    .body(String.class);
+
+            JsonNode root = objectMapper.readTree(responseBody);
+            return root.get("choices").get(0).get("message").get("content").asText();
+        } catch (BadRequestException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new RuntimeException("AI chat failed: " + e.getMessage(), e);
+        }
+    }
+
+    /**
      * Transcribes audio via Groq Whisper API.
      *
      * @param audioFile The uploaded audio file (m4a, mp3, wav, etc.)
