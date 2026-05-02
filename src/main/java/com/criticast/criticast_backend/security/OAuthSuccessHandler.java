@@ -78,7 +78,7 @@ public class OAuthSuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
 
         String accessToken = jwtService.generateToken(user.getEmail());
         RefreshToken rt = refreshTokenService.issue(user);
-        AuthResponseDto auth = refreshTokenService.buildResponse(accessToken, rt, user.isEmailVerified());
+        AuthResponseDto auth = refreshTokenService.buildResponse(accessToken, rt, user);
 
         HttpSession session = request.getSession(false);
         String mobileCallbackUrl = session != null ? (String) session.getAttribute("mobileCallbackUrl") : null;
@@ -91,6 +91,7 @@ public class OAuthSuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
                 + "?token=" + auth.getToken()
                 + "&refreshToken=" + auth.getRefreshToken()
                 + "&userId=" + user.getId()
+                + "&role=" + user.getRole().name()
                 + "&isNewUser=" + isNewUser;
 
         getRedirectStrategy().sendRedirect(request, response, redirectUrl);

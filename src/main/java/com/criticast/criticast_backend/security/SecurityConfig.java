@@ -9,6 +9,10 @@ import org.springframework.security.config.annotation.authentication.configurati
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.security.oauth2.client.web.DefaultOAuth2AuthorizationRequestResolver;
+import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestResolver;
+import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
@@ -16,6 +20,7 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.List;
+import java.util.Map;
 
 @Configuration
 @EnableMethodSecurity
@@ -24,13 +29,28 @@ public class SecurityConfig {
     private final JwtAuthFilter jwtAuthFilter;
     private final EmailVerificationFilter emailVerificationFilter;
     private final OAuthSuccessHandler oAuthSuccessHandler;
+    private final ClientRegistrationRepository clientRegistrationRepository;
 
     public SecurityConfig(@Lazy JwtAuthFilter jwtAuthFilter,
                           EmailVerificationFilter emailVerificationFilter,
-                          OAuthSuccessHandler oAuthSuccessHandler) {
+                          OAuthSuccessHandler oAuthSuccessHandler,
+                          ClientRegistrationRepository clientRegistrationRepository) {
         this.jwtAuthFilter = jwtAuthFilter;
         this.emailVerificationFilter = emailVerificationFilter;
         this.oAuthSuccessHandler = oAuthSuccessHandler;
+        this.clientRegistrationRepository = clientRegistrationRepository;
+    }
+
+    private OAuth2AuthorizationRequestResolver googlePromptResolver(ClientRegistrationRepository repo) {
+        DefaultOAuth2AuthorizationRequestResolver resolver =
+                new DefaultOAuth2AuthorizationRequestResolver(repo, "/oauth2/authorization");
+        resolver.setAuthorizationRequestCustomizer(builder -> {
+            OAuth2AuthorizationRequest req = builder.build();
+            if (req.getAuthorizationUri().contains("accounts.google.com")) {
+                builder.additionalParameters(params -> params.put("prompt", "select_account"));
+            }
+        });
+        return resolver;
     }
 
     @Bean
@@ -68,6 +88,9 @@ public class SecurityConfig {
                 )
                 .oauth2Login(oauth -> oauth
                         .successHandler(oAuthSuccessHandler)
+                        .authorizationEndpoint(ep -> ep
+                                .authorizationRequestResolver(googlePromptResolver(clientRegistrationRepository))
+                        )
                 )
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterAfter(emailVerificationFilter, UsernamePasswordAuthenticationFilter.class)

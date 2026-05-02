@@ -16,7 +16,6 @@ public class AiInsightController {
         this.aiInsightService = aiInsightService;
     }
 
-    // Only producers and admins can trigger AI analysis (it costs money)
     @PostMapping
     @PreAuthorize("hasAnyRole('SCOUT', 'ADMIN')")
     public ResponseEntity<AiInsightResponseDto> generateInsights(@PathVariable Long ideaId) {

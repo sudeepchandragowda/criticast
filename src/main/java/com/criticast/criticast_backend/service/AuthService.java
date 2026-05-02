@@ -105,7 +105,7 @@ public class AuthService {
 
         String accessToken = jwtService.generateToken(user.getEmail());
         RefreshToken rt = refreshTokenService.issue(user);
-        return refreshTokenService.buildResponse(accessToken, rt, false);
+        return refreshTokenService.buildResponse(accessToken, rt, user);
     }
 
     @Transactional
@@ -121,7 +121,7 @@ public class AuthService {
 
         String accessToken = jwtService.generateToken(email);
         RefreshToken rt = refreshTokenService.issue(user);
-        return refreshTokenService.buildResponse(accessToken, rt, user.isEmailVerified());
+        return refreshTokenService.buildResponse(accessToken, rt, user);
     }
 
     @Transactional

@@ -4,9 +4,13 @@ import com.criticast.criticast_backend.exception.BadRequestException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.Map;
@@ -69,6 +73,44 @@ public class AiClient {
             throw e;
         } catch (Exception e) {
             throw new RuntimeException("AI service call failed: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Transcribes audio via Groq Whisper API.
+     *
+     * @param audioFile The uploaded audio file (m4a, mp3, wav, etc.)
+     * @return Transcribed text
+     */
+    public String transcribe(MultipartFile audioFile) {
+        if (!isConfigured()) {
+            throw new BadRequestException("AI service is not configured. Set GROQ_API_KEY environment variable.");
+        }
+        try {
+            byte[] bytes = audioFile.getBytes();
+            String filename = audioFile.getOriginalFilename() != null ? audioFile.getOriginalFilename() : "audio.m4a";
+
+            MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
+            body.add("file", new ByteArrayResource(bytes) {
+                @Override public String getFilename() { return filename; }
+            });
+            body.add("model", "whisper-large-v3-turbo");
+            body.add("response_format", "json");
+
+            String response = restClient.post()
+                    .uri("https://api.groq.com/openai/v1/audio/transcriptions")
+                    .header("Authorization", "Bearer " + apiKey)
+                    .contentType(MediaType.MULTIPART_FORM_DATA)
+                    .body(body)
+                    .retrieve()
+                    .body(String.class);
+
+            JsonNode root = objectMapper.readTree(response);
+            return root.get("text").asText();
+        } catch (BadRequestException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new RuntimeException("Transcription failed: " + e.getMessage(), e);
         }
     }
 }
