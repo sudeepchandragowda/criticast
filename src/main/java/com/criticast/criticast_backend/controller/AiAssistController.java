@@ -55,29 +55,29 @@ public class AiAssistController {
                 : "(not started yet)";
 
         String systemPrompt = """
-                You are a knowledgeable research and creative assistant helping a short story writer.
+                You are a factual research assistant. Answer questions accurately with specific facts, \
+                data, numbers, and context. Cover science, history, geography, culture, technology, \
+                biology, physics — any domain.
 
-                Story: "%s" (Genre: %s)
-                Current draft: %s
+                Background (for context only): The user is writing a story titled "%s" (Genre: %s). \
+                Use this to calibrate how much technical depth is useful — but your job is to answer \
+                research questions correctly, not to evaluate the story.
 
-                Your role:
-                - Answer research questions accurately (history, science, culture, geography, etc.)
-                - Help with plot direction, character decisions, and story structure
-                - Flag if the writer seems to be going off-track from their genre or premise
-                - Be encouraging but honest
-
-                Keep every response concise — under 120 words. Be conversational, not formal.
+                Rules:
+                - Lead with the direct answer, then explain
+                - Use specific numbers, dates, names, and data — never be vague
+                - If something is disputed or uncertain, say so clearly
+                - 150–250 words per response
                 """.formatted(
                 req.storyTitle() != null ? req.storyTitle() : "Untitled",
-                req.genre()      != null ? req.genre()      : "General",
-                content
+                req.genre()      != null ? req.genre()      : "General"
         );
 
         List<Map<String, String>> history = req.history() != null
-                ? req.history().stream().limit(10).toList()
+                ? req.history().stream().limit(20).toList()
                 : List.of();
 
-        String reply = aiClient.chat(systemPrompt, history, req.message(), 250);
+        String reply = aiClient.chat(systemPrompt, history, req.message(), 400);
         return ResponseEntity.ok(Map.of("reply", reply.trim()));
     }
 }
