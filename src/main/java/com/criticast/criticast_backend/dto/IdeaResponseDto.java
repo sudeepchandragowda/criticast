@@ -27,4 +27,6 @@ public class IdeaResponseDto {
     private int shortlistCount;
     private int collaborationCount;
     private int wordCount;
+    private Double critiScore;
+    private String critiScoreLabel;
 }

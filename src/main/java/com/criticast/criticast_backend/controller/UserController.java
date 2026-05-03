@@ -308,7 +308,8 @@ public class UserController {
                 idea.getCreator().getId(), idea.getCreator().getName(),
                 idea.getCreatedAt(), idea.getUpdatedAt(), idea.getTotalReviews(), idea.getAvgRating(),
                 idea.getScriptUrl(), idea.getVideoUrl(), false,
-                idea.getViewCount(), 0, 0, idea.getWordCount()
+                idea.getViewCount(), 0, 0, idea.getWordCount(),
+                idea.getCritiScore(), idea.getCritiScoreLabel()
         );
     }
 }

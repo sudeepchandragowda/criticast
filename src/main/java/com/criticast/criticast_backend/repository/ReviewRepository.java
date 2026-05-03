@@ -40,4 +40,8 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
             ORDER BY COUNT(r) DESC
             """)
     List<IdeaGenre> findTopGenresByReviewer(@Param("userId") Long userId, Pageable pageable);
+
+    // For CritiScore: rating + reviewer role for weighted Bayesian calculation
+    @Query("SELECT r.rating, u.role FROM Review r JOIN r.reviewer u WHERE r.idea.id = :ideaId")
+    List<Object[]> findRatingAndRoleByIdeaId(@Param("ideaId") Long ideaId);
 }

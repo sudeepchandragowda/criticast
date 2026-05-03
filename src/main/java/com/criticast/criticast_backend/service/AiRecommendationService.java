@@ -193,7 +193,8 @@ public class AiRecommendationService {
                 idea.getAvgRating(),
                 idea.getScriptUrl(),
                 idea.getVideoUrl(), false,
-                idea.getViewCount(), 0, 0, idea.getWordCount()
+                idea.getViewCount(), 0, 0, idea.getWordCount(),
+                idea.getCritiScore(), idea.getCritiScoreLabel()
         );
     }
 

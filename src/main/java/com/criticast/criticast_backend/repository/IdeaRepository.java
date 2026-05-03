@@ -8,6 +8,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -143,6 +144,10 @@ public interface IdeaRepository extends JpaRepository<Idea, Long> {
     List<Idea> findAllByStatus(IdeaStatus status);
 
     long countByStatus(IdeaStatus status);
+
+    @Modifying
+    @Query("UPDATE Idea i SET i.critiScore = :score, i.critiScoreLabel = :label WHERE i.id = :id")
+    void updateCritiScore(@Param("id") Long id, @Param("score") Double score, @Param("label") String label);
 
     @EntityGraph(attributePaths = "creator")
     Page<Idea> findAllByOrderByCreatedAtDesc(Pageable pageable);

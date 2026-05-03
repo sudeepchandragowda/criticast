@@ -235,7 +235,8 @@ public class IdeaController {
                 idea.getCreatedAt(), idea.getUpdatedAt(),
                 idea.getTotalReviews(), idea.getAvgRating(),
                 idea.getScriptUrl(), idea.getVideoUrl(), false,
-                idea.getViewCount(), idea.getShortlistCount(), collabCount, idea.getWordCount()
+                idea.getViewCount(), idea.getShortlistCount(), collabCount, idea.getWordCount(),
+                idea.getCritiScore(), idea.getCritiScoreLabel()
         );
     }
 
@@ -250,7 +251,8 @@ public class IdeaController {
                 idea.getCreatedAt(), idea.getUpdatedAt(),
                 idea.getTotalReviews(), idea.getAvgRating(),
                 idea.getScriptUrl(), idea.getVideoUrl(), false,
-                idea.getViewCount(), shortlistCount, collabCount, idea.getWordCount()
+                idea.getViewCount(), shortlistCount, collabCount, idea.getWordCount(),
+                idea.getCritiScore(), idea.getCritiScoreLabel()
         );
     }
 
@@ -266,7 +268,8 @@ public class IdeaController {
                 idea.getCreatedAt(), idea.getUpdatedAt(),
                 idea.getTotalReviews(), idea.getAvgRating(),
                 null, null, truncated,
-                idea.getViewCount(), 0, collabCount, idea.getWordCount()
+                idea.getViewCount(), 0, collabCount, idea.getWordCount(),
+                idea.getCritiScore(), idea.getCritiScoreLabel()
         );
     }
 

@@ -27,17 +27,20 @@ public class ReviewService {
     private final UserRepository userRepository;
     private final NotificationService notificationService;
     private final FeedScoreService feedScoreService;
+    private final CritiScoreService critiScoreService;
 
     public ReviewService(ReviewRepository reviewRepository,
                          IdeaRepository ideaRepository,
                          UserRepository userRepository,
                          NotificationService notificationService,
-                         FeedScoreService feedScoreService) {
+                         FeedScoreService feedScoreService,
+                         CritiScoreService critiScoreService) {
         this.reviewRepository = reviewRepository;
         this.ideaRepository = ideaRepository;
         this.userRepository = userRepository;
         this.notificationService = notificationService;
         this.feedScoreService = feedScoreService;
+        this.critiScoreService = critiScoreService;
     }
 
     @Transactional
@@ -63,6 +66,7 @@ public class ReviewService {
 
         reviewRepository.delete(review);
         feedScoreService.recalculate(idea);
+        critiScoreService.recalculate(idea.getId());
     }
 
     @Transactional
@@ -118,6 +122,7 @@ public class ReviewService {
 
         Review saved = reviewRepository.save(existing);
         feedScoreService.recalculate(idea);
+        critiScoreService.recalculate(idea.getId());
         return saved;
     }
 
@@ -145,6 +150,7 @@ public class ReviewService {
         );
 
         feedScoreService.recalculate(idea);
+        critiScoreService.recalculate(idea.getId());
         return saved;
     }
 

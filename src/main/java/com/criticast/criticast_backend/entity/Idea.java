@@ -82,6 +82,12 @@ public class Idea {
     @Column(name = "word_count", nullable = false)
     private int wordCount = 0;
 
+    @Column(name = "critiscore")
+    private Double critiScore;
+
+    @Column(name = "critiscore_label", length = 20)
+    private String critiScoreLabel;
+
     // ✅ Automatically set timestamps
     @PrePersist
     protected void onCreate() {
