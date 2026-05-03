@@ -140,6 +140,10 @@ CritiCast is expanding from an idea-pitching platform into a **short story publi
 
 | Migration | What it does |
 |---|---|
+| V29 | ⬜ PENDING — Add critiscore DOUBLE + critiscore_label VARCHAR(20) to ideas (cached CritiScore) |
+| V28 | ⬜ PENDING — Add originality_score INT + originality_analysis TEXT + originality_checked_at TIMESTAMP to ideas |
+| V27 | ⬜ PENDING — story_sessions table (id, idea_id, role, content TEXT, created_at TIMESTAMP) + index on idea_id |
+| V26 | Add ai_usage table (user_id, feature, usage_date, count) — daily limits per AI feature |
 | V25 | Add word_count INT to ideas (auto-computed from HTML content on create/update) |
 | V24 | Reset genre=OTHER on all non-CONTENT ideas (Business/Product/Creative had stale DRAMA values) |
 | V23 | Add scout_requests table (id, user_id, message, status PENDING/APPROVED/REJECTED, created_at) |
@@ -243,10 +247,27 @@ CritiCast is expanding from an idea-pitching platform into a **short story publi
 ### AI `/api/ideas/{id}/insights`, `/api/ai`, `/api/ideas/{id}/visual-pitch`
 - `POST /api/ideas/{id}/insights` — generate: summary · sentiment JSON · keyThemes JSON · producerRecommendation · strengthScore 1–10 (SCOUT · ADMIN only)
 - `GET /api/ideas/{id}/insights` — cached; `isStale=true` if new reviews since last generation
-- `POST /api/ai/assist` — AI writing assistant: polish HTML pitch text (no auth required)
-- `POST /api/ai/transcribe` — audio transcription via Groq Whisper (whisper-large-v3-turbo); multipart file upload, returns `{ "text": "..." }` (no auth required)
-- `POST /api/ideas/{id}/visual-pitch` — generate + cache category-specific slide deck JSON (authenticated)
+- `POST /api/ai/assist` — AI writing assistant: polish HTML pitch text. Usage tracked: AI_POLISH (10/day)
+- `POST /api/ai/transcribe` — audio transcription via Groq Whisper (whisper-large-v3-turbo); multipart file upload, returns `{ "text": "..." }`
+- `POST /api/ai/story-chat` — multi-turn factual research assistant. Body: `{ storyTitle, genre, storyContent, message, history[] }`. Returns `{ reply }`. Usage tracked: STORY_CHAT (20/day). System prompt is a pure factual research tool — answers science/history/geography/tech questions accurately; uses story context only to calibrate depth.
+- `GET /api/ai/usage` — returns `{ STORY_CHAT: { used, limit }, AI_CRITIC: { used, limit }, AI_POLISH: { used, limit }, VISUAL_PITCH: { used, limit }, AI_INSIGHTS: { used, limit } }` (authenticated)
+- `POST /api/ideas/{id}/visual-pitch` — generate + cache category-specific slide deck JSON. Usage tracked: VISUAL_PITCH (3/day)
 - `GET /api/ideas/{id}/visual-pitch` — serve cached visual pitch (public)
+- `POST /api/ideas/{id}/ai-critic` — 3-perspective critique (harshCritic, producer, investor). Usage tracked: AI_CRITIC (5/day). STORY uses prose labels (Literary Critic / Publisher / Adaptation Scout)
+- ⬜ PENDING: `GET /api/ideas/{id}/co-write` — get persistent co-write session history
+- ⬜ PENDING: `POST /api/ideas/{id}/co-write` — send message in co-write session, get AI response
+- ⬜ PENDING: `GET /api/ideas/{id}/co-write/assemble` — compile creator's story fragments into full text
+- ⬜ PENDING: `POST /api/ideas/{id}/originality` — trigger/re-trigger AI originality check
+- ⬜ PENDING: `GET /api/ideas/{id}/originality` — return stored originality result
+
+**AI Daily Limits (AiUsageService):**
+| Feature | Daily Limit |
+|---|---|
+| STORY_CHAT | 20 |
+| AI_CRITIC | 5 |
+| AI_POLISH | 10 |
+| VISUAL_PITCH | 3 |
+| AI_INSIGHTS | 3 |
 
 ### Follows `/api/follows`
 - `POST /{creatorId}` — follow a creator (authenticated, cannot follow yourself)
@@ -409,6 +430,10 @@ CritiCast is expanding from an idea-pitching platform into a **short story publi
 | ~~Admin delete user~~ | ✅ Done | Trash icon per row with confirmation. Cascades: refresh tokens → reviews → ideas → user (DB cascades rest). Cannot delete own account. |
 | ~~Feed score ranking~~ | ✅ Done | Composite score: bayesian_avg × log(engagement) × freshness + producer_signal + velocity. V18 migration. Nightly decay job at 03:00. |
 | ~~Admin panel — idea moderation~~ | ✅ Done | Ideas tab in admin panel: list all ideas (any status), search by title, delete any idea (DRAFT or PUBLISHED). Backend: GET /api/ideas/admin/all (ADMIN only) + admin bypasses DRAFT-only restriction on delete. |
+| **Terminology Renames (web)** | **Next** | "Pitch an idea"→"Create", "Description"→category-aware (Story/Concept/Overview/Brief), "Short Story"→"Story", "Reviews"→"Critiques", "Edit idea"→"Edit". DB unchanged — display labels only. |
+| **CritiScore Rating System** | **Next** | Replace 5-star with role-weighted Bayesian score + consensus label (Acclaimed/Divisive/Promising/Emerging). Scout reviews = 2×. V29 migration. |
+| **AI Co-Write Feature** | **Next** | Conversational story writing. `/write` entry page + `/write/story/[id]` co-write screen (2-col: chat + preview). Persistent sessions (V27 story_sessions table). AI as curious listener + educated guesser. Resume prompt on return. Story assembled from creator fragments, shown for review before saving. Two modes: Co-write vs Normal editor. |
+| **Originality Score** | **Next** | AI checks story/idea against known works. Score 0–100, labels Original/Inspired/Derivative. 10% weight in CritiScore. STORY + CREATIVE only. Auto-runs on publish. Creator sees breakdown + "Help me rewrite this" suggestions. V28 migration. |
 | Video/script file upload | Low | Currently only YouTube/Vimeo URLs supported. No file upload. |
 | ~~AI idea strength score~~ | ✅ Done (needs ANTHROPIC_API_KEY in ECS) | AI-generated 1–10 score stored in ai_insights.strength_score (V19). Color-coded badge on idea pages. Add ANTHROPIC_API_KEY to task-definition.json to activate. |
 | ~~Collaboration system~~ | ✅ Done (needs ANTHROPIC_API_KEY) | V20 migration: skills TEXT on users, collaborations table. AI validates skills (CollaborationService calls Claude API). Non-creators can express interest with a role (free text, AI-validated). Creator sees private collaborator list. Collaboration count shown on idea cards. |
@@ -503,7 +528,8 @@ Criticast is being evolved into a full AI-powered idea validation platform. All 
 
 **Known gaps / not yet built:**
 - ~~Notifications screen~~ ✅ Done — Alerts tab (bell icon), type-badged list, mark-all-read on open, tap to navigate to idea or profile
-- ~~Edit idea screen~~ ✅ Done — app/ideas/edit/[id].tsx: edit title/description/category/genre, publish drafts inline
+- ~~Edit idea screen~~ ✅ Done — app/ideas/edit/[id].tsx: edit title/description/category/genre, publish drafts. Research Assistant button (STORY category) navigates to `/story-chat/[id]`
+- ~~Story Research Chat~~ ✅ Done — `app/story-chat/[id].tsx`: full-screen factual research chat accessible from Edit screen (STORY only). Usage badge (X left, red ≤3), multi-turn history (last 20 messages), daily limit error handling.
 - ~~Review comment broken~~ ✅ Done — was a Text component, now proper TextInput
 - ~~My Ideas management~~ ✅ Done — publish/edit/delete buttons per idea in profile My Ideas tab
 - ~~Avatar upload~~ ✅ Done — expo-image-picker, crop to square, POST multipart to /api/users/me/avatar
@@ -657,7 +683,166 @@ Reasoning:
 
 ---
 
+## SESSION — May 3 2026 (Today)
+
+### Shipped Today
+
+#### AI Role Gating + Research Assistant Repositioning (web + mobile)
+- **AI Insights** now completely hidden for non-Scout/Admin roles — no locked gate, no progress bars, nothing shown. Only Scouts and Admins see it.
+- **"Want to collaborate?"** section hidden for Scout/Admin roles — they are evaluators, not collaborators.
+- **Research Assistant** (story chat) moved from idea detail page → **Edit Idea form** (STORY category only). Accessible while actively writing, which is when it's actually useful.
+- Research Assistant system prompt rewritten as **pure factual research tool** — answers science, history, geography, technology, culture questions with specific data/numbers. Uses story title + genre only to calibrate technical depth, never to evaluate the story. maxTokens 250→400, history limit 10→20.
+- Mobile: Visual Pitch replaced stacked cards with **horizontal swipeable FlatList** + dot indicators + prev/next nav + slide counter (x/total).
+- Mobile: Research Assistant entry card moved from idea detail → Edit screen for STORY category.
+- All deployed: backend to EC2, frontend to Vercel (criticast.com).
+
+---
+
+### Decided Today — PENDING BUILD
+
+#### 1. Terminology Renames (web first, mobile after approval)
+
+| Location | Old Term | New Term |
+|---|---|---|
+| Nav / CTA button | "Pitch an idea" | **"Create"** |
+| Form field label | "Description" (STORY) | **"Story"** |
+| Form field label | "Description" (CONTENT) | **"Concept"** |
+| Form field label | "Description" (BUSINESS) | **"Overview"** |
+| Form field label | "Description" (PRODUCT) | **"Concept"** |
+| Form field label | "Description" (CREATIVE) | **"Brief"** |
+| Category label | "Short Story" | **"Story"** (drop "Short" — not limiting) |
+| Reviews section | "Reviews" / "Leave a review" | **"Critiques"** / **"Leave a critique"** |
+| Reviews count | "X reviews" | **"X critiques"** |
+| Edit form heading | "Edit idea" | **"Edit"** |
+| Empty state | "No reviews yet. Be the first!" | **"No critiques yet. Be the first!"** |
+| Mobile review section | "Leave a review" | **"Leave a critique"** |
+
+DB enum `STORY` stays unchanged. Only display labels change. `description` column in DB stays — only frontend labels change.
+
+---
+
+#### 2. CritiScore Rating System (replace 5-star)
+
+**Replaces** the current 5-star rating across the whole platform.
+
+**Formula:**
+```
+CritiScore = Bayesian_Weighted_Average(role_weighted_scores) 
+           + Consensus_Modifier
+```
+
+**Three components:**
+
+| Component | How |
+|---|---|
+| Role weight | Critic review = 1×, Scout review = 2× |
+| Bayesian confidence | Low review count pulled toward platform mean. Prevents gaming by 2-friend 5-stars. As reviews accumulate, score earns its true position. |
+| Consensus Signal | Calculate variance across reviews. Labels: **Acclaimed** (high score + low variance), **Divisive** (high variance — splits opinion), **Promising** (medium score + low variance), **Emerging** (too few reviews to call) |
+
+**Display:**
+```
+CritiScore  8.4  ·  Acclaimed
+Based on 34 critiques  ·  4 Scout critiques
+```
+
+**DB changes needed:**
+- Reviews table: existing `rating` column (1–5) stays — CritiScore is computed, not stored raw.
+- Add `critiscore DOUBLE` + `critiscore_label VARCHAR(20)` to ideas table (cached computed score, recalculated on each new review).
+- New migration: V29.
+
+---
+
+#### 3. AI Co-Write Feature (story writing via conversation)
+
+**The concept:** Instead of a blank editor, creator narrates their story phrase by phrase as chat messages. AI acts as a curious, engaged collaborator — acknowledges what was written, asks 1–2 sharp logical questions, makes educated guesses about real places/people/contexts.
+
+**Example AI behavior:**
+> Creator: "Pritham met Sita at a coffee bar in Koramangala."
+> AI: "Nice setup! A few things to anchor this — is this the Dyu Art Cafe in Koramangala, or a fictional place? And how did they end up at the same table — did they know each other, or is this a chance encounter?"
+
+**Two writing modes for STORY (creator picks on entry):**
+1. **✦ Co-write with AI** — conversational, AI-assisted, session saved
+2. **Write it yourself** — existing normal editor, unchanged
+
+**Entry flow:**
+- Clicking "Create" → new `/write` page: "What do you want to create?" + category cards
+- STORY category → shows two mode options (Co-write / Normal editor)
+- Other categories → go straight to normal create flow (existing behavior)
+
+**Co-write screen (`/write/story/[id]`):**
+- 2-column layout: chat on left, "Story so far" live preview on right
+- Creator types fragments as chat messages
+- AI responds with acknowledgment + logical questions
+- "Story so far" panel assembles all creator's messages in sequence
+- "Save story" button → compiled story shown for review/edit → saves to description field
+- Session is **persistent** — creator can close and return, session resumes
+
+**Resume experience:**
+- On return, last few turns sent to AI → generates contextual opener:
+  > "Welcome back! Last time, Pritham and Sita had just met at the coffee bar and ordered drinks. What happens next?"
+
+**Backend needed:**
+- V27 migration: `story_sessions` table (id, idea_id, role VARCHAR(10), content TEXT, created_at TIMESTAMP)
+- `StorySession` entity + `StorySessionRepository`
+- `CoWriteService`: `getSession()`, `sendMessage()`, `generateResumePrompt()`, `assembleStory()`
+- `CoWriteController`: `GET /api/ideas/{id}/co-write` (history), `POST /api/ideas/{id}/co-write` (send), `GET /api/ideas/{id}/co-write/assemble` (compiled story)
+- AI system prompt: curious listener + educated guesser about real places/people/contexts
+- AI usage tracking: co-write messages count toward `STORY_CHAT` daily limit
+
+**Frontend needed:**
+- New `/write` entry page (What do you want to create?)
+- New `/write/story/[id]` co-write page (2-column, chat + preview)
+- Update Create button label → "Create"
+- Update dashboard "Pitch an idea" CTA
+
+**Mobile:** Build after web is approved.
+
+---
+
+#### 4. Originality Score (AI-powered, STORY + CREATIVE only)
+
+**What it does:** LLM analyzes story/idea content against its training knowledge of books, films, scripts, and stories. Returns an originality score + breakdown.
+
+**Score:** 0–100 → Labels: **Original** (80+) / **Inspired** (55–79) / **Derivative** (<55)
+
+**What the creator sees (click to expand):**
+- Works it resembles (with specific explanation of what's similar)
+- Which elements ARE original (what's working)
+- Which elements brought the score down
+- **"Help me rewrite this"** button → AI generates targeted rewrite suggestions for derivative elements only (not rewriting the whole story)
+
+**Impact on CritiScore:**
+```
+CritiScore = (Critic/Scout weighted score × 90%) + (Originality Score × 10%)
+```
+Penalty is real but never dominant. Great execution still scores well despite derivative elements.
+
+**When it runs:** Auto-runs silently on publish. Creator can re-trigger after rewrites.
+
+**Categories:** STORY and CREATIVE only. Business/Product originality is expected and not penalised.
+
+**Backend needed:**
+- V28 migration: add `originality_score INT`, `originality_analysis TEXT`, `originality_checked_at TIMESTAMP` to ideas table
+- `OriginalityService`: calls Groq, returns JSON (score, similarWorks[], derivativeElements[], originalElements[], verdict)
+- Hook into `publishIdea()` — runs async on publish
+- New endpoint: `POST /api/ideas/{id}/originality` — manual re-check
+- `GET /api/ideas/{id}/originality` — return stored result
+
+**Frontend needed:**
+- Originality badge on idea detail (creator-only view)
+- Expandable breakdown panel
+- "Help me rewrite" → calls AI with derivative elements as context
+
+---
+
 ## RECENT COMMIT HISTORY
+
+### Today — May 3 2026
+```
+Backend:  10e7595  feat: Research Assistant — pure factual research system prompt (story-chat)
+Frontend: f3c9930  feat: move Research Assistant to editor, gate AI Insights/Collaborate by role
+Mobile:   86a7212  feat: AI Insights Scout-only, cinematic pitch carousel, Research Assistant in editor (local only — no remote)
+```
 
 ### Frontend (criticast-frontend)
 ```
