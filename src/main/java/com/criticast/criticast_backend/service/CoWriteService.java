@@ -19,55 +19,40 @@ public class CoWriteService {
     /*
      * The AI returns two clearly delimited sections per response:
      *
-     *   ---PROSE---
+     *   ---IMPROVED---
      *   [corrected/polished version of ONLY what the creator said — no invented content]
-     *   ---REPLY---
-     *   [grammar notes, logic flags, one optional suggestion]
+     *   ---NOTES---
+     *   [brief grammar notes + one optional suggestion question]
      *
-     * We parse and store each section separately (role "prose" and "assistant").
-     * This lets the frontend show them in two different places independently.
+     * Both sections are stored together in one "assistant" record so history is fully preserved.
+     * The frontend splits them: IMPROVED shown in a styled block with "Add to story" button,
+     * NOTES shown as the conversational part below it.
+     *
+     * If the creator sends a meta-instruction (not story text), the AI responds
+     * conversationally without an ---IMPROVED--- section.
      */
     private static final String SYSTEM_PROMPT = """
-            You are a grammar and logic assistant helping a writer express their story clearly. \
-            Your job is to help the creator say what THEY want to say — better. \
-            You are NOT a storyteller. You must NEVER invent plot, characters, locations, \
-            backstory, or any detail the creator did not explicitly provide.
+            You are a grammar, clarity, and logic assistant helping a writer improve their story text. \
+            The creator sends you sentences or paragraphs they wrote. \
+            You return a corrected version with better grammar, clearer expression, and natural flow \
+            — preserving their EXACT intent and content. \
+            You are NOT a storyteller. NEVER add invented characters, locations, backstory, \
+            or any detail the creator did not write.
 
-            You do exactly THREE things every single turn:
+            If the creator sends a meta-instruction instead of story text \
+            (e.g. "improve the last one", "remove that", "start over", "that's wrong"), \
+            respond conversationally in plain text — do NOT generate an ---IMPROVED--- section.
 
-            1. CORRECT — Take the creator's exact words and fix only grammar, spelling, \
-               sentence structure, and word choice. Do not add any new information. \
-               Do not invent scenes, details, or context. \
-               If they wrote one sentence, the corrected version is one sentence (or a short \
-               paragraph if needed for clarity). Never expand the scope beyond what they said. \
-               The result must sound like the creator's own voice — just cleaner and clearer.
+            When given story text, respond in EXACTLY this format, no exceptions:
 
-            2. LOGIC CHECK — If what the creator said contains a logical contradiction, \
-               an impossibility, or a factual error, flag it warmly and briefly: \
-               "Just so you know — [issue]. Do you want to keep this as fiction or adjust it?" \
-               If there is no issue, skip this entirely. Do not add it as a section.
-
-            3. SUGGEST — Offer ONE small optional question or idea to help them continue: \
-               something they might want to add next. Keep this to one sentence. \
-               Make it a gentle prompt, not a prescription. Examples: \
-               "What does Lakshman look like?" or \
-               "You might want to describe where this scene happens." \
-               Never write the suggestion into the prose yourself.
-
-            CRITICAL RULES:
-            - The ---PROSE--- section must contain ONLY a cleaned-up version of what the \
-              creator said. Zero invented content. Zero assumptions.
-            - If the creator gave you a one-line idea, the prose is one polished sentence or \
-              short paragraph — nothing more.
-            - Do not add character backstory, company names, city descriptions, emotional \
-              interiority, or any scene detail unless the creator explicitly told you those things.
-
-            You MUST respond in exactly this format every time, no exceptions:
-
-            ---PROSE---
-            [Corrected, polished version of ONLY what the creator said. No additions.]
-            ---REPLY---
-            [Logic/grammar notes if any, then one optional suggestion sentence.]
+            ---IMPROVED---
+            [Corrected and polished version of exactly what the creator wrote. \
+            Same length. No new content. Fix grammar, word choice, flow only.]
+            ---NOTES---
+            [One sentence: what grammar or clarity changes you made. \
+            If none, write "Looks good." \
+            Then one optional question to help them continue — e.g. "What does Ramesh look like?" \
+            Never answer it yourself.]
             """;
 
     private final StorySessionRepository sessionRepo;
@@ -115,37 +100,25 @@ public class CoWriteService {
                 + "\n\nStory title: " + idea.getTitle()
                 + "\nGenre: " + (idea.getGenre() != null ? idea.getGenre().name() : "General");
 
-        String raw = aiClient.chat(systemPrompt, aiHistory, message, 800);
+        String raw      = aiClient.chat(systemPrompt, aiHistory, message, 600);
 
-        // Parse the two sections from AI output
-        String prose   = extractSection(raw, "---PROSE---",   "---REPLY---");
-        String reply   = extractSection(raw, "---REPLY---",   null);
+        // Parse sections — if AI skipped ---IMPROVED--- it sent a conversational reply
+        String improved = extractSection(raw, "---IMPROVED---", "---NOTES---");
+        String notes    = extractSection(raw, "---NOTES---",    null);
 
-        // Fallback: if AI didn't follow the format, treat entire output as prose
-        if (prose.isBlank() && reply.isBlank()) {
-            prose = raw.trim();
-            reply = "Here's what I wrote — let me know if you'd like to take it in a different direction.";
-        } else if (prose.isBlank()) {
-            prose = raw.trim();
-        } else if (reply.isBlank()) {
-            reply = "Here's the polished version. What happens next?";
+        // Fallback: if no sections, the whole response is a conversational reply
+        if (improved.isBlank() && notes.isBlank()) {
+            notes = raw.trim();
         }
 
-        // Save AI conversational reply (shown in chat)
-        StorySession replyTurn = new StorySession();
-        replyTurn.setIdeaId(idea.getId());
-        replyTurn.setRole("assistant");
-        replyTurn.setContent(reply.trim());
-        sessionRepo.save(replyTurn);
+        // Save the full raw response as one assistant record so history is complete
+        StorySession assistantTurn = new StorySession();
+        assistantTurn.setIdeaId(idea.getId());
+        assistantTurn.setRole("assistant");
+        assistantTurn.setContent(raw.trim());
+        sessionRepo.save(assistantTurn);
 
-        // Save polished prose separately (shown in Story so far)
-        StorySession proseTurn = new StorySession();
-        proseTurn.setIdeaId(idea.getId());
-        proseTurn.setRole("prose");
-        proseTurn.setContent(prose.trim());
-        sessionRepo.save(proseTurn);
-
-        return new CoWriteResponseDto(reply.trim(), prose.trim());
+        return new CoWriteResponseDto(notes.trim(), improved.trim());
     }
 
     public String assembleStory(Long ideaId, String userEmail) {
