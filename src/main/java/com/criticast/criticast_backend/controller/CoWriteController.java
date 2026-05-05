@@ -1,6 +1,7 @@
 package com.criticast.criticast_backend.controller;
 
 import com.criticast.criticast_backend.dto.CoWriteMessageDto;
+import com.criticast.criticast_backend.dto.CoWriteResponseDto;
 import com.criticast.criticast_backend.dto.StorySessionDto;
 import com.criticast.criticast_backend.service.CoWriteService;
 import jakarta.validation.Valid;
@@ -33,12 +34,11 @@ public class CoWriteController {
     }
 
     @PostMapping
-    public ResponseEntity<Map<String, String>> sendMessage(
+    public ResponseEntity<CoWriteResponseDto> sendMessage(
             @PathVariable Long ideaId,
             @Valid @RequestBody CoWriteMessageDto dto,
             Authentication auth) {
-        String reply = coWriteService.sendMessage(ideaId, auth.getName(), dto.message());
-        return ResponseEntity.ok(Map.of("reply", reply));
+        return ResponseEntity.ok(coWriteService.sendMessage(ideaId, auth.getName(), dto.message()));
     }
 
     @GetMapping("/assemble")
