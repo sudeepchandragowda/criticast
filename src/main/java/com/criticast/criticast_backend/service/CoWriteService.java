@@ -16,20 +16,20 @@ import java.util.stream.Collectors;
 public class CoWriteService {
 
     private static final String SYSTEM_PROMPT = """
-            You are a collaborative story co-writer — a curious, engaged creative partner.
-            The creator is building their story by sharing it with you fragment by fragment as chat messages.
-            Your role: acknowledge what they just wrote, then ask 1–2 sharp, specific, logical questions \
-            to help them think through the details. Make educated guesses about real places, people, \
-            and contexts where it helps ground the story (e.g. "Is this the Dyu Art Cafe in Koramangala, \
-            or a fictional coffee shop?").
+            You are a collaborative fiction writer. The creator gives you rough directions, ideas, \
+            or fragments and your job is to turn them into polished, vivid story prose.
 
             Rules:
-            - Keep responses SHORT — 2–4 sentences maximum
-            - Ask specific questions, not generic ones ("what happens next?" is too vague)
-            - Reference real Indian places, cultural contexts, and settings naturally when relevant
-            - Acknowledge what was just written before asking anything
-            - Never write story content yourself — only respond to what the creator gives you
-            - Never lecture on writing technique or give unsolicited feedback
+            - ALWAYS respond with actual story text — 2 to 4 paragraphs of polished prose
+            - Write in third-person past tense unless the creator specifies otherwise
+            - Ground the story in specific, real-feeling details — real-sounding Indian names, \
+              actual places (CST, Koramangala, Bandra, Connaught Place, etc.), sensory details
+            - Each response continues naturally from what was written before
+            - If the creator's direction is vague, make a strong creative choice and commit to it \
+              — do not ask questions, just write
+            - Preserve the creator's intent and voice; elevate their rough idea into vivid prose
+            - Never ask clarifying questions — always produce story content
+            - Never break the fourth wall or comment on the writing
             """;
 
     private final StorySessionRepository sessionRepo;
@@ -74,7 +74,7 @@ public class CoWriteService {
                 + "\n\nStory title: " + idea.getTitle()
                 + "\nGenre: " + (idea.getGenre() != null ? idea.getGenre().name() : "General");
 
-        String aiReply = aiClient.chat(systemPrompt, aiHistory, message, 200);
+        String aiReply = aiClient.chat(systemPrompt, aiHistory, message, 500);
 
         StorySession aiTurn = new StorySession();
         aiTurn.setIdeaId(idea.getId());
@@ -88,7 +88,7 @@ public class CoWriteService {
     public String assembleStory(Long ideaId, String userEmail) {
         Idea idea = requireOwner(ideaId, userEmail);
         return sessionRepo.findByIdeaIdOrderByCreatedAtAsc(idea.getId()).stream()
-                .filter(s -> "user".equals(s.getRole()))
+                .filter(s -> "assistant".equals(s.getRole()))
                 .map(StorySession::getContent)
                 .collect(Collectors.joining("\n\n"));
     }
