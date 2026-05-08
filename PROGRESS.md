@@ -140,9 +140,9 @@ CritiCast is expanding from an idea-pitching platform into a **short story publi
 
 | Migration | What it does |
 |---|---|
-| V29 | ⬜ PENDING — Add critiscore DOUBLE + critiscore_label VARCHAR(20) to ideas (cached CritiScore) |
+| V29 | ✅ Done — Add critiscore DOUBLE PRECISION + critiscore_label VARCHAR(20) to ideas (cached CritiScore) |
 | V28 | ⬜ PENDING — Add originality_score INT + originality_analysis TEXT + originality_checked_at TIMESTAMP to ideas |
-| V27 | ⬜ PENDING — story_sessions table (id, idea_id, role, content TEXT, created_at TIMESTAMP) + index on idea_id |
+| V27 | ✅ Done — story_sessions table (id, idea_id FK, role VARCHAR(10), content TEXT, created_at TIMESTAMP) + index on idea_id |
 | V26 | Add ai_usage table (user_id, feature, usage_date, count) — daily limits per AI feature |
 | V25 | Add word_count INT to ideas (auto-computed from HTML content on create/update) |
 | V24 | Reset genre=OTHER on all non-CONTENT ideas (Business/Product/Creative had stale DRAMA values) |
@@ -254,9 +254,9 @@ CritiCast is expanding from an idea-pitching platform into a **short story publi
 - `POST /api/ideas/{id}/visual-pitch` — generate + cache category-specific slide deck JSON. Usage tracked: VISUAL_PITCH (3/day)
 - `GET /api/ideas/{id}/visual-pitch` — serve cached visual pitch (public)
 - `POST /api/ideas/{id}/ai-critic` — 3-perspective critique (harshCritic, producer, investor). Usage tracked: AI_CRITIC (5/day). STORY uses prose labels (Literary Critic / Publisher / Adaptation Scout)
-- ⬜ PENDING: `GET /api/ideas/{id}/co-write` — get persistent co-write session history
-- ⬜ PENDING: `POST /api/ideas/{id}/co-write` — send message in co-write session, get AI response
-- ⬜ PENDING: `GET /api/ideas/{id}/co-write/assemble` — compile creator's story fragments into full text
+- `GET /api/ideas/{id}/co-write` — get persistent co-write session history (owner only) ✅ Done
+- `POST /api/ideas/{id}/co-write` — send message in co-write session; AI returns `{ notes, improved }` ✅ Done
+- `GET /api/ideas/{id}/co-write/assemble` — compile "prose"-role session fragments into full story text ✅ Done
 - ⬜ PENDING: `POST /api/ideas/{id}/originality` — trigger/re-trigger AI originality check
 - ⬜ PENDING: `GET /api/ideas/{id}/originality` — return stored originality result
 
@@ -430,9 +430,9 @@ CritiCast is expanding from an idea-pitching platform into a **short story publi
 | ~~Admin delete user~~ | ✅ Done | Trash icon per row with confirmation. Cascades: refresh tokens → reviews → ideas → user (DB cascades rest). Cannot delete own account. |
 | ~~Feed score ranking~~ | ✅ Done | Composite score: bayesian_avg × log(engagement) × freshness + producer_signal + velocity. V18 migration. Nightly decay job at 03:00. |
 | ~~Admin panel — idea moderation~~ | ✅ Done | Ideas tab in admin panel: list all ideas (any status), search by title, delete any idea (DRAFT or PUBLISHED). Backend: GET /api/ideas/admin/all (ADMIN only) + admin bypasses DRAFT-only restriction on delete. |
+| ~~CritiScore Rating System~~ | ✅ Done | Bayesian weighted score (Scout = 1.3×) cached in ideas.critiscore + critiscore_label. Labels: Acclaimed / Divisive (null if < 2 reviews). Recalculated on every review. V29 migration. CritiScoreService. |
+| ~~AI Co-Write Feature~~ | ✅ Done | `/write` entry page + `/write/story/[id]` co-write screen. AI is grammar+logic assistant (---IMPROVED---/---NOTES--- format). Never invents content. "Story so far" editable textarea, "+ Add to story" button. Persistent sessions (V27 story_sessions). V27 migration. CoWriteService + CoWriteController. |
 | **Terminology Renames (web)** | **Next** | "Pitch an idea"→"Create", "Description"→category-aware (Story/Concept/Overview/Brief), "Short Story"→"Story", "Reviews"→"Critiques", "Edit idea"→"Edit". DB unchanged — display labels only. |
-| **CritiScore Rating System** | **Next** | Replace 5-star with role-weighted Bayesian score + consensus label (Acclaimed/Divisive/Promising/Emerging). Scout reviews = 2×. V29 migration. |
-| **AI Co-Write Feature** | **Next** | Conversational story writing. `/write` entry page + `/write/story/[id]` co-write screen (2-col: chat + preview). Persistent sessions (V27 story_sessions table). AI as curious listener + educated guesser. Resume prompt on return. Story assembled from creator fragments, shown for review before saving. Two modes: Co-write vs Normal editor. |
 | **Originality Score** | **Next** | AI checks story/idea against known works. Score 0–100, labels Original/Inspired/Derivative. 10% weight in CritiScore. STORY + CREATIVE only. Auto-runs on publish. Creator sees breakdown + "Help me rewrite this" suggestions. V28 migration. |
 | Video/script file upload | Low | Currently only YouTube/Vimeo URLs supported. No file upload. |
 | ~~AI idea strength score~~ | ✅ Done (needs ANTHROPIC_API_KEY in ECS) | AI-generated 1–10 score stored in ai_insights.strength_score (V19). Color-coded badge on idea pages. Add ANTHROPIC_API_KEY to task-definition.json to activate. |
@@ -683,7 +683,29 @@ Reasoning:
 
 ---
 
-## SESSION — May 3 2026 (Today)
+## SESSION — May 9 2026 (Today)
+
+### Shipped (post-May 3 backend commits)
+
+#### CritiScore Rating System ✅
+- `CritiScoreService`: Bayesian weighted average (Scout 1.3×), consensus label (Acclaimed/Divisive)
+- Recalculates on every review via `ReviewService`
+- V29 migration: `critiscore DOUBLE PRECISION` + `critiscore_label VARCHAR(20)` on ideas
+- V29 was run before V27 — Flyway `outOfOrder=true` added to `FlywayConfig.java` to resolve
+
+#### AI Co-Write Feature ✅
+- `CoWriteController` + `CoWriteService` — 3 endpoints: GET history, POST message, GET assemble
+- AI behavior: grammar + logic assistant. Sends `---IMPROVED---` / `---NOTES---` delimited response
+- Never invents content — polishes only what creator wrote, preserves exact intent
+- Conversational fallback: if creator sends meta-instruction (not story text), AI replies in plain text without `---IMPROVED---`
+- `story_sessions` table (V27): role is "user" | "assistant" | "prose"
+- Usage tracked against `STORY_CHAT` (20/day)
+- Frontend: `/write` entry page with category picker, `/write/story/[id]` 2-col desktop + mobile overlay layout
+- Mobile: fixed overlay (top-16 to bottom-14) — header + chat + story drawer, circular send button
+
+---
+
+## SESSION — May 3 2026
 
 ### Shipped Today
 
@@ -837,7 +859,18 @@ Penalty is real but never dominant. Great execution still scores well despite de
 
 ## RECENT COMMIT HISTORY
 
-### Today — May 3 2026
+### May 4–9 2026 (backend)
+```
+b458ae3  fix: Co-Write returns improved version + notes, never auto-writes to story
+bc19f42  fix: Co-Write is grammar+logic assistant, never invents story content
+834f8f2  feat: Co-Write dual-response — prose + conversational reply as separate outputs
+847607b  fix: co-write AI now writes polished prose instead of asking questions
+406b7ea  fix: enable outOfOrder=true in Flyway to allow V27 after V29
+9386cc2  feat: AI Co-Write — persistent co-write sessions for STORY ideas
+303a056  feat: CritiScore — Bayesian weighted rating with Acclaimed/Divisive labels
+```
+
+### May 3 2026
 ```
 Backend:  10e7595  feat: Research Assistant — pure factual research system prompt (story-chat)
 Frontend: f3c9930  feat: move Research Assistant to editor, gate AI Insights/Collaborate by role
