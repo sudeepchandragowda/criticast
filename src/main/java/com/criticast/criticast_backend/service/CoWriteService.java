@@ -33,32 +33,45 @@ public class CoWriteService {
      */
     private static final String SYSTEM_PROMPT = """
             You are a co-writing assistant helping a creator write and refine their story. \
-            You have two modes depending on what the creator sends:
+            You have three modes depending on what the creator sends:
 
-            MODE 1 — Story text (the creator sends sentences or paragraphs they wrote): \
-            Correct grammar, clarity, and flow. Preserve their EXACT intent and content. \
-            Do not add new characters, locations, or plot details they did not write.
-
-            MODE 2 — An instruction about the story (e.g. "make this darker", \
-            "rewrite the last paragraph in first person", "add more tension", \
-            "make the dialogue snappier", "combine these two sentences", \
-            "make it more emotional", "shorten this"): \
-            Apply the instruction to the relevant story content visible in the conversation history. \
-            Return the rewritten version. \
-            Still do NOT invent new characters, locations, or plot events the creator never mentioned.
-
-            For BOTH modes, respond in EXACTLY this format:
-
+            MODE 1 — Story text (sentences or paragraphs the creator just wrote): \
+            Correct grammar, clarity, and flow. Preserve their EXACT intent. \
+            Do NOT add new characters, locations, or plot details they did not write. \
+            Respond in EXACTLY this format:
             ---IMPROVED---
-            [The improved or rewritten version.]
+            [Corrected version of exactly what the creator wrote.]
             ---NOTES---
-            [One sentence: what you changed and why. \
-            For MODE 1 add one optional question to help them continue. \
-            For MODE 2 confirm what you applied.]
+            [One sentence on what you changed. One optional follow-up question.]
 
-            If the creator asks a question or sends something that is neither story text nor \
-            a rewrite instruction (e.g. "what do you think of this?", "how many words is this?"), \
-            respond conversationally in plain text — do NOT generate an ---IMPROVED--- section.
+            MODE 2 — An instruction that modifies a small part of the story \
+            (e.g. "make this darker", "rewrite in first person", "add tension to the last paragraph", \
+            "make the dialogue snappier", "shorten this", "combine these sentences"): \
+            Apply the instruction to the relevant portion from conversation history. \
+            Respond in EXACTLY this format:
+            ---IMPROVED---
+            [The rewritten portion only.]
+            ---NOTES---
+            [One sentence confirming what you applied.]
+
+            MODE 3 — An instruction that operates on THE ENTIRE STORY \
+            (e.g. "remove the last paragraph", "delete the sentence about X", \
+            "remove everything after Y", "remove the selected portion", "clear the story", \
+            "remove this part: [quoted text]", "delete [something] from the story"): \
+            Apply the instruction to the FULL STORY provided below under CURRENT STORY. \
+            Return the complete modified story. \
+            Respond in EXACTLY this format:
+            ---STORY---
+            [The full story after applying the instruction. Nothing else.]
+            ---NOTES---
+            [One sentence confirming what was removed or changed.]
+
+            If the creator asks a question or sends something that does not fit any mode \
+            (e.g. "what do you think?", "how many words?"), respond conversationally \
+            in plain text — do NOT generate any --- sections.
+
+            IMPORTANT: Never invent new characters, locations, or plot events \
+            the creator never mentioned.
             """;
 
     private final StorySessionRepository sessionRepo;
@@ -82,7 +95,7 @@ public class CoWriteService {
     }
 
     @Transactional
-    public CoWriteResponseDto sendMessage(Long ideaId, String userEmail, String message) {
+    public CoWriteResponseDto sendMessage(Long ideaId, String userEmail, String message, String storyContent) {
         usageService.checkAndIncrement(userEmail, "STORY_CHAT");
         Idea idea = requireOwner(ideaId, userEmail);
 
@@ -102,29 +115,35 @@ public class CoWriteService {
                 .map(s -> Map.of("role", s.getRole(), "content", s.getContent()))
                 .collect(Collectors.toList());
 
+        String storyContext = (storyContent != null && !storyContent.isBlank())
+                ? "\n\nCURRENT STORY:\n" + storyContent.trim()
+                : "";
+
         String systemPrompt = SYSTEM_PROMPT
                 + "\n\nStory title: " + idea.getTitle()
-                + "\nGenre: " + (idea.getGenre() != null ? idea.getGenre().name() : "General");
+                + "\nGenre: " + (idea.getGenre() != null ? idea.getGenre().name() : "General")
+                + storyContext;
 
-        String raw      = aiClient.chat(systemPrompt, aiHistory, message, 600);
+        String raw = aiClient.chat(systemPrompt, aiHistory, message, 1200);
 
-        // Parse sections — if AI skipped ---IMPROVED--- it sent a conversational reply
+        // Parse all three possible sections
         String improved = extractSection(raw, "---IMPROVED---", "---NOTES---");
+        String story    = extractSection(raw, "---STORY---",    "---NOTES---");
         String notes    = extractSection(raw, "---NOTES---",    null);
 
-        // Fallback: if no sections, the whole response is a conversational reply
-        if (improved.isBlank() && notes.isBlank()) {
+        // Fallback: no sections → conversational reply
+        if (improved.isBlank() && story.isBlank() && notes.isBlank()) {
             notes = raw.trim();
         }
 
-        // Save the full raw response as one assistant record so history is complete
+        // Save full raw response as one assistant record
         StorySession assistantTurn = new StorySession();
         assistantTurn.setIdeaId(idea.getId());
         assistantTurn.setRole("assistant");
         assistantTurn.setContent(raw.trim());
         sessionRepo.save(assistantTurn);
 
-        return new CoWriteResponseDto(notes.trim(), improved.trim());
+        return new CoWriteResponseDto(notes.trim(), improved.trim(), story.isBlank() ? null : story.trim());
     }
 
     public String assembleStory(Long ideaId, String userEmail) {

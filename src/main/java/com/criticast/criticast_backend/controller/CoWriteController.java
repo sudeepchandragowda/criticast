@@ -38,7 +38,7 @@ public class CoWriteController {
             @PathVariable Long ideaId,
             @Valid @RequestBody CoWriteMessageDto dto,
             Authentication auth) {
-        return ResponseEntity.ok(coWriteService.sendMessage(ideaId, auth.getName(), dto.message()));
+        return ResponseEntity.ok(coWriteService.sendMessage(ideaId, auth.getName(), dto.message(), dto.storyContent()));
     }
 
     @GetMapping("/assemble")
