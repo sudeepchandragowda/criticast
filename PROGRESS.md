@@ -322,7 +322,8 @@ CritiCast is expanding from an idea-pitching platform into a **short story publi
 | `/onboarding` | Onboarding | Role picker for new OAuth users (CRITIC · CREATOR only, Scout is request-only) → calls PATCH /api/users/me/role → redirects to /feed |
 | `/feed` | Feed | Three tabs: For you (category pills + infinite scroll) · ✦ Recommended (AI-personalized, lazy-loaded, reason shown per card) · Following. Sidebar: top picks + pitch CTA. |
 | `/browse` | Browse | Search bar + genre/category filters + paginated results |
-| `/ideas/[id]` | Idea detail | Full pitch: video embed · Read/✦ Visual Pitch tabs · rich text description (600 char truncation + gradient gate for guests) · animated slide deck (authenticated) · reviews · AI insights · shortlist button (Scouts) · edit (owner) |
+| `/ideas/[id]` | Idea detail | Full pitch: video embed · rich text description (600 char truncation + gradient gate for guests) · `✦ Visual Pitch →` link button (authenticated) · reviews · AI insights · shortlist button (Scouts) · edit (owner) |
+| `/ideas/[id]/pitch` | Visual Pitch (full-screen) | Immersive cinematic presentation outside app layout. Per-category radial gradient background, large fluid typography, CSS slide transitions, dot nav, keyboard/swipe navigation. Creator can generate pitch here if none exists yet. No navbar/sidebar — fixed overlay covers root layout. |
 | `/dashboard` | Dashboard | Creator: my ideas list + create idea form (Tiptap editor + AI polish + video URL). Producer: shortlisted ideas section. |
 | `/messages` | Messages | List of conversations with other-party name, idea title, last message, unread badge |
 | `/messages/[id]` | Conversation | Chat thread: bubbles (mine right, theirs left), auto-scroll, send form |
@@ -445,7 +446,7 @@ CritiCast is expanding from an idea-pitching platform into a **short story publi
 | ~~Activate Facebook OAuth~~ | ✅ Done | App created at developers.facebook.com (App ID: 758533433893864). Facebook Login use case, redirect URI set, credentials added to EC2 .env. Working in dev mode — needs App Review + Business Verification to go public. |
 | ~~Activate X (Twitter) OAuth~~ | ✅ Done | App created at developer.twitter.com. OAuth 2.0 enabled, callback URI set, Client ID + Secret added to EC2 .env. Working in development mode. |
 | ~~GitHub OAuth~~ | ✅ Done | OAuth App already existed, updated callback URL from old Render URL to https://api.criticast.com/login/oauth2/code/github. New client secret generated, credentials updated on EC2. |
-| ~~Visual Pitch Builder~~ | ✅ Done | AI generates a category-specific animated slide deck from idea content. POST /api/ideas/{id}/visual-pitch (generates + caches), GET /api/ideas/{id}/visual-pitch (serve). Frontend: Read/✦ Visual Pitch tabs on idea page. V22 migration: visual_pitch_json + visual_pitch_generated_at on ideas. Uses Groq. |
+| ~~Visual Pitch Builder~~ | ✅ Done | AI generates a category-specific animated slide deck from idea content. POST /api/ideas/{id}/visual-pitch (generates + caches), GET /api/ideas/{id}/visual-pitch (serve). Frontend: `✦ Visual Pitch →` link on idea page → full-screen immersive page at `/ideas/[id]/pitch` (fixed overlay, radial gradients, CSS keyframe transitions, dot nav, keyboard/swipe). V22 migration: visual_pitch_json + visual_pitch_generated_at on ideas. Uses Groq. |
 | ~~Recommendations on feed~~ | ✅ Done | New "✦ Recommended" tab on /feed. Calls GET /api/ideas/recommendations (lazy-loaded, cached per session). Shows AI reason below each card in indigo italic. Empty state prompts user to review ideas first. |
 | ~~Scout request — DB + admin panel~~ | ✅ Done | ScoutRequest entity + V23 migration. Requests saved to DB on submit (duplicate guard: one PENDING per user). GET /api/users/me/scout-request returns current status. Admin: GET /api/users/admin/scout-requests (filter by ALL/PENDING/APPROVED/REJECTED), POST approve/reject (approve also sets role to SCOUT). Frontend: "Scout Requests" tab in admin panel with amber badge for pending count + approve/reject buttons. Settings shows "Request pending review" badge instead of form if already submitted. |
 | ~~Medium-style Tiptap editor~~ | ✅ Done | BubbleMenu on text selection (Bold, Italic, H2, H3, Quote, ✦ Polish) + FloatingMenu on empty lines (Heading, Subheading, Bullet, Numbered, Quote, Divider). Word count at bottom. "✦ Polish all" in footer. Selection-based AI polish (200-word guard). Imported from `@tiptap/react/menus` (v3). Floating UI options not Tippy. |
@@ -686,6 +687,19 @@ Reasoning:
 ## SESSION — May 10 2026 (Today)
 
 ### Shipped
+
+#### Immersive Full-Screen Visual Pitch ✅ (`/ideas/[id]/pitch`)
+- New page at `app/ideas/[id]/pitch/page.tsx` (outside `(app)` route group — no navbar/sidebar)
+- `position: fixed; inset: 0; z-index: 9999` — full viewport overlay, covers root layout's Navbar/Footer without restructuring routes
+- Per-category dark **radial gradient** backgrounds: indigo (CONTENT) · emerald (BUSINESS) · violet (PRODUCT) · amber (CREATIVE)
+- **Cinematic typography** using `clamp()` — fluid from mobile to 4K (heading: clamp 3rem–7rem, body: clamp 1.4rem–2.75rem)
+- **CSS keyframe slide transitions** — next slide: from-bottom, previous: from-top, spring easing (0.45s cubic-bezier(0.22, 1, 0.36, 1))
+- Right-side **dot navigation** on desktop (pill grows vertically when active), horizontal pill dots on mobile
+- Keyboard `← →` navigation + `Esc` to exit; swipe up/down on mobile (touch events)
+- Creators can **generate pitch directly from the full-screen page** when no pitch exists yet; Regenerate button for creators
+- Fetches idea title + creator check in parallel with pitch load (`Promise.all`)
+- `IdeaContent.tsx`: replaced inline PitchView tab with a `✦ Visual Pitch →` link button navigating to `/ideas/[id]/pitch`
+- Frontend commit: `3922c4d` · pushed to Vercel → live at www.criticast.com
 
 #### Co-Write — AI instruction & removal support ✅
 - **AI now has 3 modes:**
