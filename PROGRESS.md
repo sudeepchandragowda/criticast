@@ -431,7 +431,7 @@ CritiCast is expanding from an idea-pitching platform into a **short story publi
 | ~~Feed score ranking~~ | ✅ Done | Composite score: bayesian_avg × log(engagement) × freshness + producer_signal + velocity. V18 migration. Nightly decay job at 03:00. |
 | ~~Admin panel — idea moderation~~ | ✅ Done | Ideas tab in admin panel: list all ideas (any status), search by title, delete any idea (DRAFT or PUBLISHED). Backend: GET /api/ideas/admin/all (ADMIN only) + admin bypasses DRAFT-only restriction on delete. |
 | ~~CritiScore Rating System~~ | ✅ Done | Bayesian weighted score (Scout = 1.3×) cached in ideas.critiscore + critiscore_label. Labels: Acclaimed / Divisive (null if < 2 reviews). Recalculated on every review. V29 migration. CritiScoreService. |
-| ~~AI Co-Write Feature~~ | ✅ Done | `/write` entry page + `/write/story/[id]` co-write screen. AI is grammar+logic assistant (---IMPROVED---/---NOTES--- format). Never invents content. "Story so far" editable textarea, "+ Add to story" button. Persistent sessions (V27 story_sessions). V27 migration. CoWriteService + CoWriteController. |
+| ~~AI Co-Write Feature~~ | ✅ Done | `/write` entry page + `/write/story/[id]` co-write screen. 3 AI modes: (1) grammar fix → + Add to story, (2) modify instruction → + Add to story, (3) remove/delete instruction → ↺ Replace story. storyContent sent with every message. Persistent sessions (V27). Mobile: `/co-write/[id]`. Edit mode picker on both web and mobile. |
 | **Terminology Renames (web)** | **Next** | "Pitch an idea"→"Create", "Description"→category-aware (Story/Concept/Overview/Brief), "Short Story"→"Story", "Reviews"→"Critiques", "Edit idea"→"Edit". DB unchanged — display labels only. |
 | **Originality Score** | **Next** | AI checks story/idea against known works. Score 0–100, labels Original/Inspired/Derivative. 10% weight in CritiScore. STORY + CREATIVE only. Auto-runs on publish. Creator sees breakdown + "Help me rewrite this" suggestions. V28 migration. |
 | Video/script file upload | Low | Currently only YouTube/Vimeo URLs supported. No file upload. |
@@ -683,7 +683,43 @@ Reasoning:
 
 ---
 
-## SESSION — May 9 2026 (Today)
+## SESSION — May 10 2026 (Today)
+
+### Shipped
+
+#### Co-Write — AI instruction & removal support ✅
+- **AI now has 3 modes:**
+  1. Story text → grammar/clarity/flow fix → `---IMPROVED---` / `---NOTES---`
+  2. Modify instruction ("make darker", "rewrite in 1st person", "add tension") → applies to relevant portion → `---IMPROVED---`
+  3. Remove/delete instruction ("remove last paragraph", "delete sentence about X", "clear story") → applies to FULL story → `---STORY---` / `---NOTES---`
+- `CoWriteMessageDto` now includes optional `storyContent` (max 20,000 chars) — current story panel text sent with every message so AI has context for removal/modification
+- `CoWriteResponseDto` gains `story` field (nullable) — populated only for MODE 3 (story-level replacements)
+- Backend token limit raised from 600 → 1200 to accommodate full-story responses
+- Frontend (web + mobile): amber **"↺ Replace story"** card shown for `---STORY---` responses; **"Clear"** button in story panel with confirmation dialog
+
+#### Co-Write — append & save fixes ✅
+- Append (`+ Add to story`) now goes to next line (`\n`) not paragraph break (`\n\n`)
+- After append: story textarea auto-scrolls to bottom and cursor moves to end
+- Save converts plain-text newlines → HTML `<p>` tags before saving to `updateIdea` — displays correctly on idea detail page
+- Reader mode fixed: `</p>` → `\n`, `<br>` → `\n` before stripping HTML tags (both web + mobile)
+- Description display on mobile idea detail also fixed with same HTML-to-text conversion
+
+#### Co-Write — edit mode picker (web + mobile) ✅
+- Clicking **Edit** on a STORY idea shows two inline option cards instead of navigating directly:
+  - **✦ Co-write** → `/write/story/[id]` (web) / `/co-write/[id]` (mobile)
+  - **Normal editor** → opens `EditIdeaForm` inline (web) / navigates to `/ideas/edit/[id]` (mobile)
+- Non-STORY ideas unchanged
+
+#### Mobile Co-Write screen ✅ (`app/co-write/[id].tsx`)
+- Full co-write screen for mobile: chat FlatList + Story modal
+- Loads idea + co-write history + AI usage on mount
+- AI response renders: **Improved card** (+ Add to story) or **Story Updated card** (↺ Replace story) + Notes bubble
+- Story modal: full-screen TextInput, Save + Clear buttons
+- Usage badge (remaining/limit, red ≤ 3), daily limit Alert
+
+---
+
+## SESSION — May 9 2026
 
 ### Shipped (post-May 3 backend commits)
 
@@ -697,7 +733,6 @@ Reasoning:
 - `CoWriteController` + `CoWriteService` — 3 endpoints: GET history, POST message, GET assemble
 - AI behavior: grammar + logic assistant. Sends `---IMPROVED---` / `---NOTES---` delimited response
 - Never invents content — polishes only what creator wrote, preserves exact intent
-- Conversational fallback: if creator sends meta-instruction (not story text), AI replies in plain text without `---IMPROVED---`
 - `story_sessions` table (V27): role is "user" | "assistant" | "prose"
 - Usage tracked against `STORY_CHAT` (20/day)
 - Frontend: `/write` entry page with category picker, `/write/story/[id]` 2-col desktop + mobile overlay layout
@@ -858,6 +893,21 @@ Penalty is real but never dominant. Great execution still scores well despite de
 ---
 
 ## RECENT COMMIT HISTORY
+
+### May 10 2026 (backend)
+```
+736db07  feat: co-write AI can remove/modify story — storyContent context + ---STORY--- response
+1098bf1  feat: co-write AI now executes story instructions (darken, rewrite, add tension, etc.)
+```
+
+### May 10 2026 (frontend)
+```
+7c5c35d  feat: co-write — story removal/replacement UI (Replace story button, Clear button)
+65f4898  feat: show edit mode picker for STORY ideas — Co-write or Normal editor
+d6ce91e  fix: save co-write story as HTML paragraphs; fix reader mode line breaks
+e3c9577  fix: co-write append scrolls story to bottom and moves cursor to end
+87239a5  fix: co-write append adds phrase on new line, not new paragraph
+```
 
 ### May 4–9 2026 (backend)
 ```
