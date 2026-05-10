@@ -88,6 +88,12 @@ public class Idea {
     @Column(name = "critiscore_label", length = 20)
     private String critiScoreLabel;
 
+    @Column(name = "characters_json", columnDefinition = "TEXT")
+    private String charactersJson;
+
+    @Column(name = "characters_generated_at")
+    private LocalDateTime charactersGeneratedAt;
+
     // ✅ Automatically set timestamps
     @PrePersist
     protected void onCreate() {
