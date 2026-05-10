@@ -20,7 +20,7 @@ CritiCast is expanding from an idea-pitching platform into a **short story publi
 - Moat: combining creative publishing + AI critique + professional Scout discovery is defensible. Wattpad has publishing; Criticast will have the feedback loop and industry discovery layer.
 
 #### Short Story Publishing — What It Means
-- New idea category: **STORY** (alongside CONTENT, BUSINESS, PRODUCT, CREATIVE).
+- New idea category: **STORY** (alongside CONTENT, BUSINESS, PRODUCT).
 - Creators can write directly in the Tiptap editor (already rich text capable) and publish a complete short story.
 - Stories show in feed/browse with word count badge instead of video embed.
 - Scouts can shortlist stories for anthology projects, adaptation rights, OTT pitches.
@@ -140,6 +140,8 @@ CritiCast is expanding from an idea-pitching platform into a **short story publi
 
 | Migration | What it does |
 |---|---|
+| V31 | ✅ Done — UPDATE ideas SET category='CONTENT' WHERE category='CREATIVE' (removes CREATIVE category) |
+| V30 | ✅ Done — Add characters_json TEXT + characters_generated_at TIMESTAMP to ideas (AI character extraction cache) |
 | V29 | ✅ Done — Add critiscore DOUBLE PRECISION + critiscore_label VARCHAR(20) to ideas (cached CritiScore) |
 | V28 | ⬜ PENDING — Add originality_score INT + originality_analysis TEXT + originality_checked_at TIMESTAMP to ideas |
 | V27 | ✅ Done — story_sessions table (id, idea_id FK, role VARCHAR(10), content TEXT, created_at TIMESTAMP) + index on idea_id |
@@ -180,7 +182,7 @@ CritiCast is expanding from an idea-pitching platform into a **short story publi
 
 **IdeaStatus:** DRAFT · PUBLISHED *(SHORTLISTED was removed in V10)*
 
-**IdeaCategory:** CONTENT · BUSINESS · PRODUCT · CREATIVE · STORY
+**IdeaCategory:** CONTENT · BUSINESS · PRODUCT · STORY *(CREATIVE removed — V31 migration migrates existing rows to CONTENT)*
 
 **IdeaGenre:** DRAMA · THRILLER · COMEDY · ACTION · ROMANCE · HORROR · SCI_FI · FANTASY · MYSTERY · CRIME · ADVENTURE · OTHER
 
@@ -253,6 +255,8 @@ CritiCast is expanding from an idea-pitching platform into a **short story publi
 - `GET /api/ai/usage` — returns `{ STORY_CHAT: { used, limit }, AI_CRITIC: { used, limit }, AI_POLISH: { used, limit }, VISUAL_PITCH: { used, limit }, AI_INSIGHTS: { used, limit } }` (authenticated)
 - `POST /api/ideas/{id}/visual-pitch` — generate + cache category-specific slide deck JSON. Usage tracked: VISUAL_PITCH (3/day)
 - `GET /api/ideas/{id}/visual-pitch` — serve cached visual pitch (public)
+- `POST /api/ideas/{id}/characters` — extract 2–5 characters from story/content using AI; caches in ideas.characters_json. Usage tracked: CHARACTER_EXTRACT (3/day). Blocked on DRAFT, BUSINESS, PRODUCT.
+- `GET /api/ideas/{id}/characters` — serve cached character list (public)
 - `POST /api/ideas/{id}/ai-critic` — 3-perspective critique (harshCritic, producer, investor). Usage tracked: AI_CRITIC (5/day). STORY uses prose labels (Literary Critic / Publisher / Adaptation Scout)
 - `GET /api/ideas/{id}/co-write` — get persistent co-write session history (owner only) ✅ Done
 - `POST /api/ideas/{id}/co-write` — send message in co-write session; AI returns `{ notes, improved }` ✅ Done
@@ -268,6 +272,7 @@ CritiCast is expanding from an idea-pitching platform into a **short story publi
 | AI_POLISH | 10 |
 | VISUAL_PITCH | 3 |
 | AI_INSIGHTS | 3 |
+| CHARACTER_EXTRACT | 3 |
 
 ### Follows `/api/follows`
 - `POST /{creatorId}` — follow a creator (authenticated, cannot follow yourself)
@@ -305,7 +310,10 @@ CritiCast is expanding from an idea-pitching platform into a **short story publi
 | `service/AiRecommendationService.java` | AI-personalized idea recommendations |
 | `service/AiWritingAssistantService.java` | AI polish endpoint for Tiptap editor |
 | `controller/MobileOAuthController.java` | `GET /api/auth/mobile-oauth` — initiates OAuth2 for mobile, stores deep link callback in session |
-| `service/VisualPitchService.java` | Generates category-specific slide JSON (CONTENT/BUSINESS/PRODUCT/CREATIVE prompts); caches in ideas table |
+| `service/VisualPitchService.java` | Generates category-specific slide JSON (CONTENT/BUSINESS/PRODUCT/STORY prompts); caches in ideas table |
+| `service/CharacterExtractionService.java` | Extracts 2–5 characters (name, role, description, traits[], keyScene, arc) from STORY/CONTENT ideas using Groq; caches in ideas.characters_json |
+| `controller/CharacterController.java` | POST (auth, usage-tracked) + GET (public) for /api/ideas/{id}/characters |
+| `dto/CharacterDto.java` | Record: name, role, description, traits[], keyScene, arc |
 | `service/FeedScoreService.java` | Composite ranking: bayesian_avg × log(engagement) × freshness + producer_signal + velocity. Triggered on review/shortlist events. Nightly @Scheduled decay at 03:00. |
 | `config/FlywayConfig.java` | Explicit Flyway config (auto-config disabled) |
 
@@ -323,7 +331,8 @@ CritiCast is expanding from an idea-pitching platform into a **short story publi
 | `/feed` | Feed | Three tabs: For you (category pills + infinite scroll) · ✦ Recommended (AI-personalized, lazy-loaded, reason shown per card) · Following. Sidebar: top picks + pitch CTA. |
 | `/browse` | Browse | Search bar + genre/category filters + paginated results |
 | `/ideas/[id]` | Idea detail | Full pitch: video embed · rich text description (600 char truncation + gradient gate for guests) · `✦ Visual Pitch →` link button (authenticated) · reviews · AI insights · shortlist button (Scouts) · edit (owner) |
-| `/ideas/[id]/pitch` | Visual Pitch (full-screen) | Immersive cinematic presentation outside app layout. Per-category radial gradient background, large fluid typography, CSS slide transitions, dot nav, keyboard/swipe navigation. Creator can generate pitch here if none exists yet. No navbar/sidebar — fixed overlay covers root layout. |
+| `/ideas/[id]/pitch` | Visual Pitch (full-screen) | Immersive cinematic presentation outside app layout. Framer Motion v12: directional slide-in/out with y+blur, staggered children, spring-physics dot resize, mouse parallax + 3D tilt via useMotionValue/useSpring/useTransform. Film grain SVG (seed mutated every 80ms via direct DOM, no re-renders). Typewriter effect on title slide. Per-category radial glow blob wanders between slides. Dot nav, keyboard/swipe, creator can generate here. Fixed overlay covers root layout. |
+| `/ideas/[id]/characters` | Characters (full-screen) | AI-extracted character showcase. Same cinematic Framer Motion setup as pitch page. Shows role label → name → description → animated trait pills → arc + key scene per character. Creator generates via POST /api/ideas/{id}/characters (usage-tracked). STORY + CONTENT only. Fixed overlay. |
 | `/dashboard` | Dashboard | Creator: my ideas list + create idea form (Tiptap editor + AI polish + video URL). Producer: shortlisted ideas section. |
 | `/messages` | Messages | List of conversations with other-party name, idea title, last message, unread badge |
 | `/messages/[id]` | Conversation | Chat thread: bubbles (mine right, theirs left), auto-scroll, send form |
@@ -332,7 +341,7 @@ CritiCast is expanding from an idea-pitching platform into a **short story publi
 | `/admin` | Admin panel | ADMIN only: four tabs — Users (search, role change, force-verify email, delete) + Ideas (search by title, status badge, Unpublish published ideas, delete) + Scout Requests (approve/reject with amber badge) + Reviews (enter Idea ID → list reviews → delete any) |
 | `/browse` | Discover | Search + 4 category tabs (Content/Business/Product/Creative, no All tab) + genre chips (Content only) + feed_score sorted results |
 | `/discover` | — | Redirects to /browse |
-| `/about` | Mission | Primary mission page — Creator/Critic/Scout roles, all 5 categories (incl. Story), AI features section (Critic, Insights, Visual Pitch, Writing Assistant, Recommendations), mobile app mention. Last rewritten 2026-05-01. |
+| `/about` | Mission | Primary mission page — Creator/Critic/Scout roles, all 4 categories (Content/Business/Product/Story), AI features section (Critic, Insights, Visual Pitch, Writing Assistant, Recommendations), mobile app mention. Last rewritten 2026-05-01. |
 | `/mission` | — | Redirects to /about |
 | `/terms` | Terms of Use | Usage rules, content ownership, AI disclaimer, liability |
 | `/privacy` | Privacy Policy | Data collection, Anthropic/Claude usage, JWT storage, user rights |
@@ -434,7 +443,7 @@ CritiCast is expanding from an idea-pitching platform into a **short story publi
 | ~~CritiScore Rating System~~ | ✅ Done | Bayesian weighted score (Scout = 1.3×) cached in ideas.critiscore + critiscore_label. Labels: Acclaimed / Divisive (null if < 2 reviews). Recalculated on every review. V29 migration. CritiScoreService. |
 | ~~AI Co-Write Feature~~ | ✅ Done | `/write` entry page + `/write/story/[id]` co-write screen. 3 AI modes: (1) grammar fix → + Add to story, (2) modify instruction → + Add to story, (3) remove/delete instruction → ↺ Replace story. storyContent sent with every message. Persistent sessions (V27). Mobile: `/co-write/[id]`. Edit mode picker on both web and mobile. |
 | **Terminology Renames (web)** | **Next** | "Pitch an idea"→"Create", "Description"→category-aware (Story/Concept/Overview/Brief), "Short Story"→"Story", "Reviews"→"Critiques", "Edit idea"→"Edit". DB unchanged — display labels only. |
-| **Originality Score** | **Next** | AI checks story/idea against known works. Score 0–100, labels Original/Inspired/Derivative. 10% weight in CritiScore. STORY + CREATIVE only. Auto-runs on publish. Creator sees breakdown + "Help me rewrite this" suggestions. V28 migration. |
+| **Originality Score** | **Next** | AI checks story/idea against known works. Score 0–100, labels Original/Inspired/Derivative. 10% weight in CritiScore. STORY + CONTENT only. Auto-runs on publish. Creator sees breakdown + "Help me rewrite this" suggestions. V28 migration. |
 | Video/script file upload | Low | Currently only YouTube/Vimeo URLs supported. No file upload. |
 | ~~AI idea strength score~~ | ✅ Done (needs ANTHROPIC_API_KEY in ECS) | AI-generated 1–10 score stored in ai_insights.strength_score (V19). Color-coded badge on idea pages. Add ANTHROPIC_API_KEY to task-definition.json to activate. |
 | ~~Collaboration system~~ | ✅ Done (needs ANTHROPIC_API_KEY) | V20 migration: skills TEXT on users, collaborations table. AI validates skills (CollaborationService calls Claude API). Non-creators can express interest with a role (free text, AI-validated). Creator sees private collaborator list. Collaboration count shown on idea cards. |
@@ -446,7 +455,9 @@ CritiCast is expanding from an idea-pitching platform into a **short story publi
 | ~~Activate Facebook OAuth~~ | ✅ Done | App created at developers.facebook.com (App ID: 758533433893864). Facebook Login use case, redirect URI set, credentials added to EC2 .env. Working in dev mode — needs App Review + Business Verification to go public. |
 | ~~Activate X (Twitter) OAuth~~ | ✅ Done | App created at developer.twitter.com. OAuth 2.0 enabled, callback URI set, Client ID + Secret added to EC2 .env. Working in development mode. |
 | ~~GitHub OAuth~~ | ✅ Done | OAuth App already existed, updated callback URL from old Render URL to https://api.criticast.com/login/oauth2/code/github. New client secret generated, credentials updated on EC2. |
-| ~~Visual Pitch Builder~~ | ✅ Done | AI generates a category-specific animated slide deck from idea content. POST /api/ideas/{id}/visual-pitch (generates + caches), GET /api/ideas/{id}/visual-pitch (serve). Frontend: `✦ Visual Pitch →` link on idea page → full-screen immersive page at `/ideas/[id]/pitch` (fixed overlay, radial gradients, CSS keyframe transitions, dot nav, keyboard/swipe). V22 migration: visual_pitch_json + visual_pitch_generated_at on ideas. Uses Groq. |
+| ~~Visual Pitch Builder~~ | ✅ Done | AI generates a category-specific animated slide deck from idea content. POST /api/ideas/{id}/visual-pitch (generates + caches), GET /api/ideas/{id}/visual-pitch (serve). Frontend: `✦ Visual Pitch →` link on idea page → full-screen immersive page at `/ideas/[id]/pitch` with Framer Motion v12 (directional slide transitions + blur, staggered children, spring dot resize, mouse parallax, 3D tilt, film grain, typewriter on title). V22 migration. |
+| ~~AI Character Extraction~~ | ✅ Done | Reads story/content text → extracts 2–5 characters (name, role, description, traits[], keyScene, arc) via Groq. Cached in ideas.characters_json (V30). POST /api/ideas/{id}/characters (auth, CHARACTER_EXTRACT 3/day) + GET (public). Frontend: `◈ Characters →` link on idea page (STORY/CONTENT only) → full-screen cinematic character showcase at `/ideas/[id]/characters`. |
+| ~~CREATIVE category removed~~ | ✅ Done | CREATIVE retired across full stack. V31 migrates existing ideas to CONTENT. IdeaCategory enum updated. VisualPitchService switch updated. All frontend pages/components/filters/palettes cleaned (16 web files, 6 mobile files). |
 | ~~Recommendations on feed~~ | ✅ Done | New "✦ Recommended" tab on /feed. Calls GET /api/ideas/recommendations (lazy-loaded, cached per session). Shows AI reason below each card in indigo italic. Empty state prompts user to review ideas first. |
 | ~~Scout request — DB + admin panel~~ | ✅ Done | ScoutRequest entity + V23 migration. Requests saved to DB on submit (duplicate guard: one PENDING per user). GET /api/users/me/scout-request returns current status. Admin: GET /api/users/admin/scout-requests (filter by ALL/PENDING/APPROVED/REJECTED), POST approve/reject (approve also sets role to SCOUT). Frontend: "Scout Requests" tab in admin panel with amber badge for pending count + approve/reject buttons. Settings shows "Request pending review" badge instead of form if already submitted. |
 | ~~Medium-style Tiptap editor~~ | ✅ Done | BubbleMenu on text selection (Bold, Italic, H2, H3, Quote, ✦ Polish) + FloatingMenu on empty lines (Heading, Subheading, Bullet, Numbered, Quote, Divider). Word count at bottom. "✦ Polish all" in footer. Selection-based AI polish (200-word guard). Imported from `@tiptap/react/menus` (v3). Floating UI options not Tippy. |
