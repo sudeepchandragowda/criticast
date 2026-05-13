@@ -554,7 +554,7 @@ Criticast is being evolved into a full AI-powered idea validation platform. All 
 - ~~Scout request~~ ✅ Done — form in edit-profile, pending/rejected states
 - ~~Error states~~ ✅ Done — all catch blocks now show Alert.alert instead of silently failing
 - ~~Google OAuth deep link~~ ✅ Done — all 4 providers (Google/GitHub/Facebook/X) on mobile login via `/api/auth/mobile-oauth` deep link flow
-- Mobile repo has no git remote configured yet — local only, not pushed anywhere
+- Mobile repo: https://github.com/sudeepchandragowda/criticast-mobile (pushed May 14 2026)
 
 **No subscriptions / paid services used:**
 - Expo Go for testing (free)
@@ -704,6 +704,12 @@ Reasoning:
 - **Fix 1** — `components/BottomNav.tsx`: return null when `pathname.startsWith('/messages/')`. BottomNav now hides inside a conversation thread; user navigates back via the `← Back` link.
 - **Fix 2** — `app/(app)/messages/[conversationId]/page.tsx`: replaced `bottom-14 md:bottom-0` + `style={{ top: 65 }}` with `top-[65px] bottom-0` (consistent Tailwind class, no inline style, full height to screen bottom since BottomNav is now absent).
 - Result: chat fills the full space between Navbar and screen bottom on mobile; iOS keyboard shrinks the visual viewport and the send form stays visible above the keyboard (iOS 15+ visual viewport behaviour).
+
+#### Mobile App — Android Launch Prep ✅
+- `app.json`: `android.package: "com.criticast.app"` + `versionCode: 1` + iOS `bundleIdentifier: "com.criticast.app"` added
+- `eas.json`: created with development / preview (APK) / production (AAB) build profiles
+- `messages/[id].tsx`: `topBar` `paddingTop` changed from hardcoded 56px → `useSafeAreaInsets().top + 12` (correct for all Android devices)
+- Mobile repo pushed to GitHub: https://github.com/sudeepchandragowda/criticast-mobile
 
 #### CREATIVE Category Removal — Backend Cleanup ✅
 - `IdeaCategory.java`: CREATIVE enum value removed (CONTENT · BUSINESS · PRODUCT · STORY remain)
