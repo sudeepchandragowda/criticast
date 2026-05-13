@@ -39,7 +39,7 @@ public class VisualPitchService {
         }
 
         String prompt = buildPrompt(idea);
-        String rawResponse = aiClient.call(prompt, 1024);
+        String rawResponse = aiClient.call(prompt, 3000);
         String cleanJson = extractJson(rawResponse);
 
         // Validate it parses correctly before saving
@@ -83,7 +83,6 @@ public class VisualPitchService {
             case CONTENT -> buildContentPrompt(title, genre, description);
             case BUSINESS -> buildBusinessPrompt(title, description);
             case PRODUCT -> buildProductPrompt(title, description);
-            case CREATIVE -> buildCreativePrompt(title, description);
             case STORY -> buildStoryPrompt(title, genre, description);
         };
     }
@@ -159,31 +158,9 @@ public class VisualPitchService {
                 """.formatted(title, description);
     }
 
-    private String buildCreativePrompt(String title, String description) {
-        return """
-                You are a creative director. Turn this creative idea into a structured visual pitch deck.
-
-                TITLE: %s
-                DESCRIPTION: %s
-
-                Respond with ONLY a valid JSON object — no markdown, no extra text:
-                {
-                  "category": "CREATIVE",
-                  "slides": [
-                    { "type": "title", "heading": "<the project title>", "tagline": "<a poetic or evocative one-line hook>" },
-                    { "type": "concept", "title": "The Concept", "description": "<the central idea or theme — what this work is really about>" },
-                    { "type": "aesthetic", "title": "Aesthetic & Tone", "description": "<describe the look, feel, and emotional register>", "keywords": ["<mood word>", "<style word>", "<texture word>"] },
-                    { "type": "vision", "title": "The Vision", "description": "<the bigger picture — what the creator is trying to say or achieve with this work>" },
-                    { "type": "ask", "lookingFor": "<what the creator needs — gallery representation, collaborators, funding, production>", "cta": "<direct call to action for a scout reading this>" }
-                  ]
-                }
-                Rules: keywords must be an array of exactly 3 strings. All other fields are strings. Do not include any explanation outside the JSON.
-                """.formatted(title, description);
-    }
-
     private String buildStoryPrompt(String title, String genre, String description) {
         return """
-                You are a literary pitch consultant. Turn this short story into a structured visual overview deck.
+                You are a literary pitch consultant. Turn this short story into a visual pitch deck for scouts and editors.
 
                 TITLE: %s
                 GENRE: %s
@@ -193,14 +170,16 @@ public class VisualPitchService {
                 {
                   "category": "STORY",
                   "slides": [
-                    { "type": "title", "heading": "<the story title>", "tagline": "<a one-line hook or opening sentence that captures the story's essence>" },
-                    { "type": "premise", "title": "The Premise", "genre": "<genre>", "description": "<2–3 sentences: who is the protagonist, what do they want, what stands in their way>" },
-                    { "type": "themes", "title": "Themes & Tone", "themes": ["<theme 1>", "<theme 2>", "<theme 3>"], "tone": "<the emotional register — e.g. melancholic, darkly comic, tense>" },
-                    { "type": "craft", "title": "The Craft", "voice": "<describe the narrative voice and prose style>", "hook": "<the most compelling aspect — what makes a reader stay>" },
-                    { "type": "potential", "title": "Adaptation Potential", "description": "<why this story could translate to screen or anthology>", "cta": "<direct call to action for a scout or editor reading this>" }
+                    { "type": "title", "heading": "<the story title>", "tagline": "<a one-line hook or opening image that captures the story's essence>" },
+                    { "type": "logline", "text": "<one sentence: protagonist + what they want + what stands in their way + what is at stake>" },
+                    { "type": "world", "title": "Setting & Atmosphere", "description": "<where and when the story takes place, the mood and texture of the world in 2-3 sentences>" },
+                    { "type": "character", "name": "<protagonist name or 'The Protagonist'>", "role": "Protagonist", "description": "<who they are, what drives them, and what this story costs them>" },
+                    { "type": "scene", "title": "<name of the most gripping scene>", "description": "<describe the pivotal scene or turning point that defines the story>" },
+                    { "type": "tone", "description": "<prose style and emotional register — e.g. sparse and tense, lyrical and melancholic>", "influences": ["<comparable author or book>", "<comparable film or show>"] },
+                    { "type": "ask", "lookingFor": "<what the creator needs — anthology submission, adaptation rights, literary agent, producer>", "cta": "<direct call to action for a scout or editor reading this>" }
                   ]
                 }
-                Rules: themes must be an array of exactly 3 strings. All other fields are strings. Do not include any explanation outside the JSON.
+                Rules: influences must be an array of exactly 2 strings. All other fields must be strings. Do not include any explanation outside the JSON.
                 """.formatted(title, genre, description);
     }
 
