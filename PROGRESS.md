@@ -695,7 +695,25 @@ Reasoning:
 
 ---
 
-## SESSION — May 10 2026 (Today)
+## SESSION — May 14 2026
+
+### Shipped
+
+#### Messages Mobile Viewport Fix ✅
+- **Root cause**: `BottomNav` (z-50) was rendering on top of the conversation thread while typing, eating 56px from the chat area on mobile. The iOS keyboard then compounds this — with both keyboard and BottomNav fighting for space, the send form was effectively unreachable.
+- **Fix 1** — `components/BottomNav.tsx`: return null when `pathname.startsWith('/messages/')`. BottomNav now hides inside a conversation thread; user navigates back via the `← Back` link.
+- **Fix 2** — `app/(app)/messages/[conversationId]/page.tsx`: replaced `bottom-14 md:bottom-0` + `style={{ top: 65 }}` with `top-[65px] bottom-0` (consistent Tailwind class, no inline style, full height to screen bottom since BottomNav is now absent).
+- Result: chat fills the full space between Navbar and screen bottom on mobile; iOS keyboard shrinks the visual viewport and the send form stays visible above the keyboard (iOS 15+ visual viewport behaviour).
+
+#### CREATIVE Category Removal — Backend Cleanup ✅
+- `IdeaCategory.java`: CREATIVE enum value removed (CONTENT · BUSINESS · PRODUCT · STORY remain)
+- `CharacterExtractionService.java`: error message updated (removed "and Creative" from allowed categories)
+- `CollaborationService.java`: AI skill-validation prompt updated to list 3 domains (Content, Business, Product — no longer mentions Creative)
+- `V31__remove_creative_category.sql`: migration migrates existing CREATIVE ideas → CONTENT
+
+---
+
+## SESSION — May 10 2026
 
 ### Shipped
 

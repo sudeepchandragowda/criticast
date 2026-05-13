@@ -4,6 +4,5 @@ public enum IdeaCategory {
     CONTENT,
     BUSINESS,
     PRODUCT,
-    CREATIVE,
     STORY
 }

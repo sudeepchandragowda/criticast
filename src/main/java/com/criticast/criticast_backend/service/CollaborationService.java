@@ -46,7 +46,7 @@ public class CollaborationService {
         String prompt ="""
                 You are validating skills that a user wants to add to their professional profile on a creative collaboration platform.
 
-                The platform supports four domains: Content (film/TV/web series), Business, Product, and Creative.
+                The platform supports three domains: Content (film/TV/web series), Business, and Product.
 
                 The user submitted these skills: "%s"
 

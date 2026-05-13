@@ -41,7 +41,7 @@ public class CharacterExtractionService {
 
         String category = idea.getCategory().name();
         if (category.equals("BUSINESS") || category.equals("PRODUCT")) {
-            throw new BadRequestException("Character extraction is only available for Story, Content, and Creative ideas.");
+            throw new BadRequestException("Character extraction is only available for Story and Content ideas.");
         }
 
         String title = idea.getTitle();
