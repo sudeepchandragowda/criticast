@@ -132,7 +132,7 @@ CritiCast is expanding from an idea-pitching platform into a **short story publi
 
 **Backend:** Spring Boot 4.0.1 · Java 23 · PostgreSQL 16 · Spring Security 7 (JWT stateless + OAuth2) · Spring Data JPA / Hibernate 7 · JJWT 0.12.6 · SpringDoc OpenAPI 2.6.0 · RestClient · Groq API (llama-3.3-70b-versatile, free tier) · Bucket4j 8.10.1 (rate limiting) · Testcontainers 1.20.4 · Resend (email) · Flyway 10
 
-**Frontend:** Next.js 16.2.1 · React 19 · TypeScript · Tailwind CSS v4 · Axios · Tiptap (rich text editor) · shadcn/ui · App Router (NOT Pages Router)
+**Frontend:** Next.js 16.2.1 · React 19 · TypeScript · Tailwind CSS v4 · Axios · Tiptap (rich text editor) · shadcn/ui · Framer Motion v12 · App Router (NOT Pages Router)
 
 ---
 
@@ -323,7 +323,7 @@ CritiCast is expanding from an idea-pitching platform into a **short story publi
 
 | Route | Page | What it does |
 |---|---|---|
-| `/` | Home | Marketing landing: hero + 4 category pills (Content/Business/Product/Creative) + dual CTA (Get started free / Explore ideas) + live stat line (X ideas published · Y reviews written from GET /api/stats). Auth-aware redirect to /feed if logged in. |
+| `/` | Home | Full-page snap-scroll landing (4 sections): (1) Hero — headline + subtitle + CTA buttons + abstract paint artwork with floating mock idea cards; (2) "What can you pitch?" — 4 clickable category cards (whileInView stagger animations) linking to /browse?category=; (3) "How it works" — 3 steps with icons; (4) Final CTA + footer. Bouncing scroll indicator on hero. Auth-aware redirect to /feed if logged in. |
 | `/login` | Login | Email/password + Google + GitHub + Facebook + X (Twitter) OAuth buttons |
 | `/register` | Register | Signup with role selection (CRITIC or CREATOR only — Scout excluded from self-signup, must request via Settings). Cloudflare Turnstile CAPTCHA required to submit. |
 | `/auth/callback` | CallbackContent | Reads token/refreshToken/userId/isNewUser from URL params → stores in localStorage → routes to /onboarding if isNewUser=true, else /feed |
@@ -424,6 +424,33 @@ CritiCast is expanding from an idea-pitching platform into a **short story publi
 ## KNOWN ISSUES / TYPE INCONSISTENCIES
 
 - ~~`types/index.ts` — `Idea.status` typed as `string`~~ — fixed: now `"DRAFT" | "PUBLISHED"`. `AiInsight` interface added.
+
+---
+
+## UI REDESIGN — May 2026
+
+Shipped 2026-05-29/30. Full blue brand accent pass across all pages.
+
+### Brand
+- Primary color: `blue-600 → indigo-500` gradient (buttons, active states, accents)
+- All black buttons (`bg-black`) replaced with blue gradient
+- All user avatar initials circles: `bg-blue-600`
+- Active tabs/pills: `blue-600` text + border
+- Unread badges (messages, notifications, bottom nav): `blue-600`
+- Radio/checkbox accents: `accent-blue-600`
+- Sidebar active nav item: `bg-blue-50 text-blue-700`
+
+### Landing Page (full redesign)
+- 4-section snap-scroll experience (`scroll-snap-type: y mandatory`)
+- Section 1: Hero — left column (headline + CTA) + right column (abstract SVG paint artwork with floating mock idea cards, Framer Motion entry animations)
+- Section 2: "What can you pitch?" — 4 clickable category cards (whileInView stagger), each links to `/browse?category=`
+- Section 3: "How it works" — 3 numbered steps with icons
+- Section 4: Final CTA + footer
+- Bouncing "Scroll to explore" arrow on hero section
+- All em dashes removed from copy
+
+### Files Updated
+`app/page.tsx` · `components/HeroCTA.tsx` · `components/Navbar.tsx` · `components/AppSidebar.tsx` · `components/BottomNav.tsx` · `components/IdeaCard.tsx` · `components/ReviewForm.tsx` · `app/(app)/feed/page.tsx` · `app/(app)/browse/BrowseContent.tsx` · `app/(app)/dashboard/page.tsx` · `app/(app)/settings/page.tsx` · `app/(app)/ideas/[id]/IdeaContent.tsx` · `app/about/page.tsx` · `app/help/page.tsx` · `app/onboarding/page.tsx` · `app/login/email/page.tsx` · `app/register/email/page.tsx`
 
 ---
 
