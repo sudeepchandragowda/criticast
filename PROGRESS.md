@@ -440,14 +440,14 @@ Shipped 2026-05-29/30. Full blue brand accent pass across all pages.
 - Radio/checkbox accents: `accent-blue-600`
 - Sidebar active nav item: `bg-blue-50 text-blue-700`
 
-### Landing Page (full redesign)
-- 4-section snap-scroll experience (`scroll-snap-type: y mandatory`)
-- Section 1: Hero — left column (headline + CTA) + right column (abstract SVG paint artwork with floating mock idea cards, Framer Motion entry animations)
-- Section 2: "What can you pitch?" — 4 clickable category cards (whileInView stagger), each links to `/browse?category=`
-- Section 3: "How it works" — 3 numbered steps with icons
-- Section 4: Final CTA + footer
-- Bouncing "Scroll to explore" arrow on hero section
-- All em dashes removed from copy
+### Landing Page (full redesign — updated May 31 2026)
+- 4-section snap-scroll on all viewports (`100dvh`, `scroll-snap-stop: always`)
+- Section 1: Hero — line-by-line clip-path headline reveal + floating mock idea cards over CSS gradient
+- Section 2: "What Criticast offers" — 3 pillar cards (whileInView stagger)
+- Section 3: "Four categories" — 2×2 grid with 3D spring tilt on hover
+- Section 4: "How it works" — 3 steps + CTA + footer, vertically centered
+- No Three.js — all animations CSS/Framer Motion, no WebGL
+- Bouncing scroll hint arrow on hero
 
 ### Files Updated
 `app/page.tsx` · `components/HeroCTA.tsx` · `components/Navbar.tsx` · `components/AppSidebar.tsx` · `components/BottomNav.tsx` · `components/IdeaCard.tsx` · `components/ReviewForm.tsx` · `app/(app)/feed/page.tsx` · `app/(app)/browse/BrowseContent.tsx` · `app/(app)/dashboard/page.tsx` · `app/(app)/settings/page.tsx` · `app/(app)/ideas/[id]/IdeaContent.tsx` · `app/about/page.tsx` · `app/help/page.tsx` · `app/onboarding/page.tsx` · `app/login/email/page.tsx` · `app/register/email/page.tsx`
@@ -469,6 +469,7 @@ Shipped 2026-05-29/30. Full blue brand accent pass across all pages.
 | ~~Admin panel — idea moderation~~ | ✅ Done | Ideas tab in admin panel: list all ideas (any status), search by title, delete any idea (DRAFT or PUBLISHED). Backend: GET /api/ideas/admin/all (ADMIN only) + admin bypasses DRAFT-only restriction on delete. |
 | ~~CritiScore Rating System~~ | ✅ Done | Bayesian weighted score (Scout = 1.3×) cached in ideas.critiscore + critiscore_label. Labels: Acclaimed / Divisive (null if < 2 reviews). Recalculated on every review. V29 migration. CritiScoreService. |
 | ~~AI Co-Write Feature~~ | ✅ Done | `/write` entry page + `/write/story/[id]` co-write screen. 3 AI modes: (1) grammar fix → + Add to story, (2) modify instruction → + Add to story, (3) remove/delete instruction → ↺ Replace story. storyContent sent with every message. Persistent sessions (V27). Mobile: `/co-write/[id]`. Edit mode picker on both web and mobile. |
+| **Android Play Store Launch** | **Priority** | $25 Google Play Console one-time fee → EAS production AAB build → store listing (icon, feature graphic, screenshots, description) → submit. Code is ready. See Android Launch Prep section below. |
 | **Terminology Renames (web)** | **Next** | "Pitch an idea"→"Create", "Description"→category-aware (Story/Concept/Overview/Brief), "Short Story"→"Story", "Reviews"→"Critiques", "Edit idea"→"Edit". DB unchanged — display labels only. |
 | **Originality Score** | **Next** | AI checks story/idea against known works. Score 0–100, labels Original/Inspired/Derivative. 10% weight in CritiScore. STORY + CONTENT only. Auto-runs on publish. Creator sees breakdown + "Help me rewrite this" suggestions. V28 migration. |
 | Video/script file upload | Low | Currently only YouTube/Vimeo URLs supported. No file upload. |
@@ -585,8 +586,49 @@ Criticast is being evolved into a full AI-powered idea validation platform. All 
 
 **No subscriptions / paid services used:**
 - Expo Go for testing (free)
-- EAS Build not needed until App Store submission
+- EAS Build free tier (400 build-minutes/month) for APK/AAB
 - All existing free tier backend (Groq, EC2, RDS) unchanged
+
+---
+
+### ANDROID LAUNCH PREP — May 2026
+
+**Status:** Code fixes done. Ready to run EAS build.
+
+**Fixes applied (2026-05-30):**
+- `app.json`: `newArchEnabled` → `false` (new architecture caused crashes on RN 0.81.5)
+- `app.json`: `expo-av` plugin config with `microphonePermission`, `expo-image-picker` with `photosPermission` + `cameraPermission` (Play Store requires declared permissions)
+- `(auth)/login.tsx`: Terms of Use and Privacy Policy are now tappable links opening `criticast.com/terms` and `criticast.com/privacy` in in-app browser (Play Store requirement)
+- `ideas/[id].tsx`: removed `console.error` debug call
+- `messages/[id].tsx` + `story-chat/[id].tsx`: Android keyboard behavior changed from `undefined` to `"height"` with `keyboardVerticalOffset: 24` — fixes keyboard covering input on Android
+
+**EAS build config (`eas.json`):**
+- `preview` profile → APK (internal testing, sideload)
+- `production` profile → AAB (Play Store submission)
+
+**To build preview APK:**
+```
+cd ~/Developer/criticast-mobile
+eas build --platform android --profile preview
+```
+
+**To build production AAB:**
+```
+eas build --platform android --profile production
+```
+
+**Play Store submission checklist:**
+- [ ] Google Play Console account ($25 one-time)
+- [ ] Build production AAB: `eas build --platform android --profile production`
+- [ ] App icon: 512×512 PNG (use `assets/icon.png` — already present)
+- [ ] Feature graphic: 1024×500 PNG (create before submission)
+- [ ] Screenshots: min 2 phone screenshots (1080×1920 or similar)
+- [ ] Short description (≤80 chars): "Pitch ideas. Get real critiques. Get discovered by Scouts."
+- [ ] Full description: expand from about page copy
+- [ ] Privacy policy URL: https://www.criticast.com/privacy (already live)
+- [ ] Content rating: fill questionnaire (no violence/adult content)
+- [ ] Category: Productivity or Social
+- [ ] `eas submit --platform android` after AAB is built (needs service account JSON from Play Console)
 
 ---
 
@@ -719,6 +761,40 @@ Reasoning:
 | Month 3 | Scout retention (visit 2+ weeks in a row) | 30 Scouts |
 | Month 6 | Paying Scout Pro subscribers | 20 paying |
 | Month 12 | MRR | $1,000/month |
+
+---
+
+## SESSION — May 31 2026
+
+### Shipped
+
+#### Pre-Publish AI Review ✅
+- V32 migration: `pre_publish_review_json TEXT` + `pre_publish_review_at TIMESTAMP` on ideas
+- `PrePublishReviewService`: validates DRAFT status, STORY/CONTENT only, 300+ word count. Fetches top 10 similar published ideas by category+genre as context, builds Groq prompt with platform review history, caches result in DB
+- `PrePublishReviewController`: POST (auth, owner-only, usage-tracked PRE_PUBLISH_REVIEW 3/day) + GET (public, returns cached)
+- `AiUsageService`: added `PRE_PUBLISH_REVIEW → 3` to daily limits
+- `Idea.java`: added `prePublishReviewJson` + `prePublishReviewAt` fields
+- `IdeaRepository`: two derived query methods for finding top 10 similar published ideas by category+genre
+- Frontend (`EditIdeaForm.tsx`): collapsible panel for STORY/CONTENT DRAFT ideas. Shows word count progress bar (unlocks at 300 words), generates review on demand, displays predicted score range, strengths/improvements grid, Scout potential badge, platform comparison note
+- `lib/api.ts`: `generatePrePublishReview` + `getPrePublishReview` functions added
+
+#### Landing Page — Full Premium Redesign ✅
+- 4-section snap-scroll (`scroll-snap-type: y mandatory`) using `.landing-container` + `.landing-section` CSS classes
+- Snap scroll extended to all viewports (removed `@media (min-width: 1024px)` gate), uses `100dvh` + `scroll-snap-stop: always` for mobile
+- Hero: editorial headline with line-by-line clip-path reveal (Active Theory signature move), floating mock idea cards over CSS gradient background
+- Section 2: What Criticast offers (3 pillar cards with whileInView stagger)
+- Section 3: Four categories (2×2 grid with 3D tilt on hover via useSpring/useTransform)
+- Section 4: How it works + CTA + footer, vertically centered
+- New `GeometryCanvas.tsx` component (Three.js icosahedron + dual torus + octahedra + sphere, mouse parallax) — shipped then removed
+- New `ParticleField.tsx` component (600 GPU-animated particles via GLSL vertex shader, drift + mouse repulsion) — shipped then removed for performance
+- New `CustomCursor.tsx` (dot + lagging ring) — shipped then removed (broke dark-background AI feature pages)
+- Scroll velocity 3D tilt (`useScroll + useVelocity → rotateX` with perspective wrapper) — shipped then removed for performance
+- **Final state**: zero Three.js on landing page. Hero uses CSS gradients + floating cards. Animations: one-time hero text reveal + `whileInView` fade-ups + hover tilt on category cards. Fast and smooth.
+- Copy simplified throughout: removed all marketing-speak headings
+- `next.config.ts`: `transpilePackages: ["three"]` added (kept for Visual Pitch which still uses Three.js implicitly)
+
+#### Files Changed
+`app/page.tsx` (full rewrite) · `app/globals.css` (snap scroll rules) · `app/layout.tsx` · `components/HeroCTA.tsx` · `components/GeometryCanvas.tsx` (new, unused) · `components/ParticleField.tsx` (new, unused) · `components/CustomCursor.tsx` (new, unused)
 
 ---
 
