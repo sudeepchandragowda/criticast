@@ -94,6 +94,12 @@ public class Idea {
     @Column(name = "characters_generated_at")
     private LocalDateTime charactersGeneratedAt;
 
+    @Column(name = "pre_publish_review_json", columnDefinition = "TEXT")
+    private String prePublishReviewJson;
+
+    @Column(name = "pre_publish_review_at")
+    private LocalDateTime prePublishReviewAt;
+
     // ✅ Automatically set timestamps
     @PrePersist
     protected void onCreate() {

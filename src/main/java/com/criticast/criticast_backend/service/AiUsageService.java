@@ -16,12 +16,13 @@ import java.util.Map;
 public class AiUsageService {
 
     public static final Map<String, Integer> DAILY_LIMITS = Map.of(
-        "STORY_CHAT",          20,
-        "AI_CRITIC",            5,
-        "AI_POLISH",           10,
-        "VISUAL_PITCH",         3,
-        "AI_INSIGHTS",          3,
-        "CHARACTER_EXTRACT",    3
+        "STORY_CHAT",            20,
+        "AI_CRITIC",              5,
+        "AI_POLISH",             10,
+        "VISUAL_PITCH",           3,
+        "AI_INSIGHTS",            3,
+        "CHARACTER_EXTRACT",      3,
+        "PRE_PUBLISH_REVIEW",     3
     );
 
     private final AiUsageRepository usageRepo;

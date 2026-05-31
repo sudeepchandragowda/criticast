@@ -155,6 +155,11 @@ public interface IdeaRepository extends JpaRepository<Idea, Long> {
     @EntityGraph(attributePaths = "creator")
     Page<Idea> findByTitleContainingIgnoreCase(String title, Pageable pageable);
 
+    // Pre-publish review — similar published ideas for platform context
+    List<Idea> findTop10ByStatusAndCategoryAndGenreOrderByAvgRatingDesc(IdeaStatus status, IdeaCategory category, IdeaGenre genre);
+
+    List<Idea> findTop10ByStatusAndCategoryOrderByAvgRatingDesc(IdeaStatus status, IdeaCategory category);
+
     // Fallback recommendations when user has no review history
     @EntityGraph(attributePaths = "creator")
     @Query("""
