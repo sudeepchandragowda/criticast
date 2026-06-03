@@ -440,7 +440,7 @@ Shipped 2026-05-29/30. Full blue brand accent pass across all pages.
 - Radio/checkbox accents: `accent-blue-600`
 - Sidebar active nav item: `bg-blue-50 text-blue-700`
 
-### Landing Page (full redesign — updated May 31 2026)
+### Landing Page (full redesign — updated June 3 2026)
 - 4-section snap-scroll on all viewports (`100dvh`, `scroll-snap-stop: always`)
 - Section 1: Hero — line-by-line clip-path headline reveal + floating mock idea cards over CSS gradient
 - Section 2: "What Criticast offers" — 3 pillar cards (whileInView stagger)
@@ -448,6 +448,14 @@ Shipped 2026-05-29/30. Full blue brand accent pass across all pages.
 - Section 4: "How it works" — 3 steps + CTA + footer, vertically centered
 - No Three.js — all animations CSS/Framer Motion, no WebGL
 - Bouncing scroll hint arrow on hero
+- **June 3:** Hero headline font changed to `5.5vw` on mobile (was `text-4xl`/36px) — each of the 2 headline lines now fits on a single row instead of wrapping to 4 visual rows
+- **June 3:** Section centering switched from flexbox `justify-content:center` to CSS grid `align-content:center`; footer pinned to bottom of last section
+
+### Co-Write — Undo Last Append (June 3 2026)
+- "Clear" button in the Story panel replaced with "↩ Undo last" on both web and mobile
+- Only appears after clicking "+ Add to story"; restores story to pre-append state and disappears (single-level undo)
+- No more risk of accidentally wiping the entire story — direct edits to the textarea are unaffected
+- Web: `app/(app)/write/story/[id]/page.tsx` · Mobile: `app/co-write/[id].tsx`
 
 ### Files Updated
 `app/page.tsx` · `components/HeroCTA.tsx` · `components/Navbar.tsx` · `components/AppSidebar.tsx` · `components/BottomNav.tsx` · `components/IdeaCard.tsx` · `components/ReviewForm.tsx` · `app/(app)/feed/page.tsx` · `app/(app)/browse/BrowseContent.tsx` · `app/(app)/dashboard/page.tsx` · `app/(app)/settings/page.tsx` · `app/(app)/ideas/[id]/IdeaContent.tsx` · `app/about/page.tsx` · `app/help/page.tsx` · `app/onboarding/page.tsx` · `app/login/email/page.tsx` · `app/register/email/page.tsx`
