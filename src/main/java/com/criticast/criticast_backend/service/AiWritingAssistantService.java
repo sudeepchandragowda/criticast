@@ -2,7 +2,10 @@ package com.criticast.criticast_backend.service;
 
 import com.criticast.criticast_backend.dto.AssistRequestDto;
 import com.criticast.criticast_backend.dto.AssistResponseDto;
+import com.criticast.criticast_backend.dto.PitchBuilderRequestDto;
 import com.criticast.criticast_backend.exception.BadRequestException;
+
+import java.util.Map;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -86,6 +89,62 @@ public class AiWritingAssistantService {
                 No preamble, no explanation, no markdown code fences. \
                 Do not summarise or truncate — output the entire story from beginning to end.
                 """.formatted(title, genre, content, genre);
+    }
+
+    public Map<String, String> buildPitch(PitchBuilderRequestDto req) {
+        if (!aiClient.isConfigured()) {
+            throw new BadRequestException("AI service is not configured.");
+        }
+        String categoryContext = switch (req.category().toUpperCase()) {
+            case "CONTENT"  -> "film, series, podcast, or creative content idea";
+            case "BUSINESS" -> "business or startup concept";
+            case "PRODUCT"  -> "product, app, or tool concept";
+            default         -> "idea";
+        };
+        String prompt = """
+                You are a pitch consultant for Criticast, a platform where Indian creators pitch ideas \
+                to industry scouts, producers, and investors.
+
+                A creator wants to pitch a %s. Category: %s. Genre/type: %s.
+
+                Their raw notes:
+                %s
+
+                Transform these notes into a polished, compelling pitch. Respond in EXACTLY this format \
+                with no other text:
+                TITLE: [a sharp, memorable title — 3 to 8 words]
+                DESCRIPTION: [150-250 word pitch with a strong hook, clear premise, market fit, and key differentiator. \
+                Write for Indian producers, OTT executives, and investors. Confident and commercially compelling.]
+                """.formatted(
+                categoryContext,
+                req.category(),
+                req.genre() != null && !req.genre().isBlank() ? req.genre() : "General",
+                req.notes()
+        );
+
+        String raw = aiClient.call(prompt, 600);
+
+        String title = "";
+        String description = "";
+        String[] lines = raw.split("\n", -1);
+        StringBuilder descBuf = new StringBuilder();
+        boolean inDesc = false;
+
+        for (String line : lines) {
+            if (line.startsWith("TITLE:")) {
+                title = line.substring(6).trim();
+            } else if (line.startsWith("DESCRIPTION:")) {
+                inDesc = true;
+                String rest = line.substring(12).trim();
+                if (!rest.isEmpty()) descBuf.append(rest);
+            } else if (inDesc) {
+                if (descBuf.length() > 0) descBuf.append("\n");
+                descBuf.append(line);
+            }
+        }
+        description = descBuf.toString().trim();
+
+        return Map.of("title", title, "description", description);
     }
 
     private String buildPitchPrompt(String title, String genre, String content) {

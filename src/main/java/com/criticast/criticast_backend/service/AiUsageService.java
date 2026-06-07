@@ -22,7 +22,8 @@ public class AiUsageService {
         "VISUAL_PITCH",           3,
         "AI_INSIGHTS",            3,
         "CHARACTER_EXTRACT",      3,
-        "PRE_PUBLISH_REVIEW",     3
+        "PRE_PUBLISH_REVIEW",     3,
+        "PITCH_BUILDER",          5
     );
 
     private final AiUsageRepository usageRepo;

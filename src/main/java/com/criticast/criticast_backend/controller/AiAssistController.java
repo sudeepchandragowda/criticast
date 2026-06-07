@@ -2,6 +2,7 @@ package com.criticast.criticast_backend.controller;
 
 import com.criticast.criticast_backend.dto.AssistRequestDto;
 import com.criticast.criticast_backend.dto.AssistResponseDto;
+import com.criticast.criticast_backend.dto.PitchBuilderRequestDto;
 import com.criticast.criticast_backend.dto.StoryChatRequest;
 import com.criticast.criticast_backend.service.AiClient;
 import com.criticast.criticast_backend.service.AiUsageService;
@@ -36,6 +37,13 @@ public class AiAssistController {
                                                     Authentication auth) {
         usageService.checkAndIncrement(auth.getName(), "AI_POLISH");
         return ResponseEntity.ok(assistService.polish(req));
+    }
+
+    @PostMapping("/pitch-builder")
+    public ResponseEntity<Map<String, String>> pitchBuilder(@RequestBody PitchBuilderRequestDto req,
+                                                             Authentication auth) {
+        usageService.checkAndIncrement(auth.getName(), "PITCH_BUILDER");
+        return ResponseEntity.ok(assistService.buildPitch(req));
     }
 
     @PostMapping("/transcribe")
