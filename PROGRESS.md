@@ -478,7 +478,7 @@ Shipped 2026-05-29/30. Full blue brand accent pass across all pages.
 | ~~CritiScore Rating System~~ | ✅ Done | Bayesian weighted score (Scout = 1.3×) cached in ideas.critiscore + critiscore_label. Labels: Acclaimed / Divisive (null if < 2 reviews). Recalculated on every review. V29 migration. CritiScoreService. |
 | ~~AI Co-Write Feature~~ | ✅ Done | `/write` entry page + `/write/story/[id]` co-write screen. 3 AI modes: (1) grammar fix → + Add to story, (2) modify instruction → + Add to story, (3) remove/delete instruction → ↺ Replace story. storyContent sent with every message. Persistent sessions (V27). Mobile: `/co-write/[id]`. Edit mode picker on both web and mobile. |
 | **Android Play Store Launch** | **Priority** | $25 Google Play Console one-time fee → EAS production AAB build → store listing (icon, feature graphic, screenshots, description) → submit. Code is ready. See Android Launch Prep section below. |
-| **Terminology Renames (web)** | **Next** | "Pitch an idea"→"Create", "Description"→category-aware (Story/Concept/Overview/Brief), "Short Story"→"Story", "Reviews"→"Critiques", "Edit idea"→"Edit". DB unchanged — display labels only. |
+| ~~Terminology Renames (web)~~ | ✅ Done June 10 2026 | "reviews"→"critiques" across all counts, labels, role descriptions, about/help copy. "Pitch an idea"→"Create"/"Share"/"Post" in all CTA/nav/copy. Category-aware description labels, "Edit idea"→"Edit", "Short Story"→"Story" all already done previously. 9 files, frontend commit 620860f pushed to Vercel. |
 | **Originality Score** | **Next** | AI checks story/idea against known works. Score 0–100, labels Original/Inspired/Derivative. 10% weight in CritiScore. STORY + CONTENT only. Auto-runs on publish. Creator sees breakdown + "Help me rewrite this" suggestions. V28 migration. |
 | Video/script file upload | Low | Currently only YouTube/Vimeo URLs supported. No file upload. |
 | ~~AI idea strength score~~ | ✅ Done (needs ANTHROPIC_API_KEY in ECS) | AI-generated 1–10 score stored in ai_insights.strength_score (V19). Color-coded badge on idea pages. Add ANTHROPIC_API_KEY to task-definition.json to activate. |
@@ -769,6 +769,21 @@ Reasoning:
 | Month 3 | Scout retention (visit 2+ weeks in a row) | 30 Scouts |
 | Month 6 | Paying Scout Pro subscribers | 20 paying |
 | Month 12 | MRR | $1,000/month |
+
+---
+
+## SESSION — June 10 2026
+
+### Shipped
+
+#### Terminology Renames (web) ✅
+- "reviews" → "critiques" everywhere: `DiscoverFeed.tsx`, `profile/[id]/page.tsx`, `onboarding/page.tsx`, `register/email/page.tsx`, `settings/page.tsx`, `about/page.tsx`, `help/page.tsx`, `page.tsx`
+- "Pitch an idea" / "pitch your ideas" → "create"/"share"/"post" in role descriptions, about page, help page
+- `app/layout.tsx`: site title `"Criticast: Pitch. Review. Discover."` → `"Criticast: Create. Critique. Discover."` + description updated
+- `about/page.tsx`: "What you can pitch" → "What you can create", "Start pitching" → "Get started", "AI review" → "AI critique"
+- `help/page.tsx`: "How do I pitch an idea?" → "How do I create an idea?", "analyse the reviews" → "analyse the critiques"
+- DB schema unchanged — display labels only
+- Frontend commit: `620860f` · pushed to Vercel
 
 ---
 
