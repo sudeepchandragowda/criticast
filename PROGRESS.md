@@ -772,6 +772,26 @@ Reasoning:
 
 ---
 
+## SESSION — June 16 2026
+
+### Context Restore After Powercut
+- Read memories + PROGRESS.md to restore full session context.
+- task-definition.json confirmed: never committed to git, already in .gitignore, credentials are from OLD AWS account (471112903118) — not active.
+
+### Project Overview PDF Rebuilt ✅
+- `generate_pdf.py` (ReportLab, Python) regenerated `Criticast_Project_Overview.pdf` with corrected content:
+  - Infrastructure: AWS EC2 t3.micro (ap-south-1, 13.205.250.246) + RDS PostgreSQL 16 — NOT Render.com
+  - AI provider: Groq API (llama-3.3-70b-versatile), NOT Anthropic Claude (Anthropic is standby)
+  - Deploy: manual 3-step scp/SSH process — no automated CI/CD yet
+  - Includes all 10 sections: What is CritiCast, Tech Stack, Architecture, DB Migrations, API Reference, CI/CD, AI Features, Security, AI Learning Guide, Feature Status
+- Cover page bullets corrected (was still showing Render + Claude Sonnet)
+
+### AI Provider Discussions (no code changes)
+- **OpenRouter vs Groq:** OpenRouter gives access to DeepSeek V3 (~4× cheaper than Groq when paid), plus Claude Sonnet, under one API key. No cost difference at free tier. Potential future switch for cost optimization at scale.
+- **Video generation feature:** Deferred (API cost $150–420/month at 100 users/day). Building own model not feasible (requires $1M+ compute, 10–50 ML researchers). Revisit when revenue covers API cost. Plan documented in project_state memory.
+
+---
+
 ## SESSION — June 10 2026
 
 ### Shipped
