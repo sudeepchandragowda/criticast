@@ -273,6 +273,8 @@ CritiCast is expanding from an idea-pitching platform into a **short story publi
 | VISUAL_PITCH | 3 |
 | AI_INSIGHTS | 3 |
 | CHARACTER_EXTRACT | 3 |
+| PITCH_BUILDER | 5 |
+| PRE_PUBLISH_REVIEW | 3 |
 
 ### Follows `/api/follows`
 - `POST /{creatorId}` — follow a creator (authenticated, cannot follow yourself)
@@ -526,7 +528,7 @@ Criticast is being evolved into a full AI-powered idea validation platform. All 
 | Feature | Description |
 |---|---|
 | ~~AI Insights quality gate~~ | ✅ Done | POST /insights returns 400 if <5 reviews or <50 views. GET /insights always returns 200 with gate progress fields (gateUnlocked, currentReviews, currentViews, requiredReviews, requiredViews). Frontend can show locked state with progress bar. |
-| **AI Pitch Builder** | User provides bullet points → AI constructs a full structured pitch. Upgrade of the existing writing assistant. |
+| ~~AI Pitch Builder~~ | ✅ Done June 8 2026 — POST /api/ai/pitch-builder, 5 credits/day (PITCH_BUILDER). Web: collapsible "✦ Generate from notes" panel in new-idea form (hidden for STORY). Mobile: "✦ Generate" toggle next to description label. |
 | **Idea Momentum Tracking** | Track strength score over time as reviews come in. Show a graph on the idea page. |
 | **AI Matchmaking** | Automatically match Creators with Collaborators based on what the idea needs vs what people's skills are. |
 | **AI Scout** | AI continuously browses ideas and flags high-potential ones to human Scouts. Weekly curated shortlist. |
@@ -804,6 +806,21 @@ Reasoning:
 - `help/page.tsx`: "How do I pitch an idea?" → "How do I create an idea?", "analyse the reviews" → "analyse the critiques"
 - DB schema unchanged — display labels only
 - Frontend commit: `620860f` · pushed to Vercel
+
+---
+
+## SESSION — June 8 2026
+
+### Shipped
+
+#### AI Pitch Builder ✅
+- `POST /api/ai/pitch-builder` — authenticated endpoint. Body: `{ title, category, notes }`. Returns `{ pitch }`.
+- Usage tracked: `PITCH_BUILDER` (5/day). `AiUsageService` map updated.
+- `PitchBuilderRequestDto` record: title, category, notes.
+- `AiWritingAssistantService.buildPitch()`: Groq call — turns bullet-point notes into a full structured pitch. `AiAssistController` wired to new route.
+- Backend commit: `d9d9f3b` · deployed to EC2.
+- Web frontend: collapsible "✦ Generate from notes" panel in new-idea form (hidden for STORY — stories use Co-Write).
+- Mobile frontend: "✦ Generate" toggle next to description label in `write.tsx`.
 
 ---
 
