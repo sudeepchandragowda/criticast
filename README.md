@@ -1,6 +1,6 @@
 # Criticast Backend
 
-Backend service for **Criticast** — a platform where anyone can pitch ideas (content, business, product, creative) and get honest critique from a community of reviewers, with producers able to shortlist the best ones.
+Backend service for **Criticast** - a platform where anyone can pitch ideas (content, business, product, creative) and get honest critique from a community of reviewers, with producers able to shortlist the best ones.
 
 ---
 
